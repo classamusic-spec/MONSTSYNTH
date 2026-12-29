@@ -6,7 +6,7 @@ import { Icon } from '../icons/Icon';
 // Grown-up gate. Parent Space opens only when BOTH corner marks (☾ bottom-left,
 // ★ top-right) are held at once for three seconds — easy for an adult with two
 // hands, very unlikely by accident for a small child.
-// Keyboard / screen-reader users activate either mark and answer a
+// Mouse, keyboard and screen-reader users activate either mark and answer a
 // multiplication question instead.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -82,9 +82,13 @@ export function ParentGate() {
     <button
       className={`corner corner-${id}`}
       data-held={heldState.includes(id)}
+      title="Grown-ups · Parent Space"
       aria-label="Grown-ups: open Parent Space"
       onPointerDown={down(id)}
-      onPointerUp={up(id)}
+      onPointerUp={(e) => {
+        up(id)();
+        if (e.pointerType === 'mouse' && e.button === 0) openQuiz();
+      }}
       onPointerCancel={up(id)}
       onLostPointerCapture={up(id)}
       onClick={(e) => {

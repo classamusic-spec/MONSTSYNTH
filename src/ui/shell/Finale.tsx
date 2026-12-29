@@ -6,7 +6,7 @@ import { studio } from '../../studio/studio';
 import { onStudioEvent } from '../../studio/visualBus';
 import { isReducedMotion, useReducedMotion } from '../hooks/useCaps';
 import { Icon } from '../icons/Icon';
-import { liteVisuals } from '../monsters/react';
+import { liteVisuals, showPose } from '../monsters/react';
 import { star5 } from '../monsters/shapes';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -118,9 +118,11 @@ function bow(p: Performer, delay: number, lids: boolean) {
     { duration: BOW_MS, delay, easing: 'ease-in-out', id: 'curtain-bow' },
   );
   if (!lids) return;
-  // Eyes shut during the bow, then back to whatever they were doing (blinking, Grumble's heavy lids).
-  p.body.querySelectorAll('.m-lid').forEach((lid) =>
-    anim(lid, [{ transform: 'scaleY(1)', offset: 0.22 }, { transform: 'scaleY(1)', offset: 0.68 }], { duration: BOW_MS, delay, id: 'curtain-lids' }),
+  showPose(
+    p.body,
+    'sleep',
+    [{ opacity: 0 }, { opacity: 1, offset: 0.22 }, { opacity: 1, offset: 0.68 }, { opacity: 0 }],
+    { duration: BOW_MS, delay, id: 'curtain-lids' },
   );
 }
 
@@ -296,7 +298,7 @@ export function Finale() {
       setRun((n) => n + 1);
       setSaid(SAID);
       cast.forEach((p, i) => (still ? glowAt(p, t.hops[i]) : hop(p, t.hops[i])));
-      // Lids live inside the drawings (a repaint): slow devices keep to the composited bow.
+      // Skip the closed-eye portrait transition on slow devices.
       const lids = !still && !liteVisuals();
       cast.forEach((p) => (still ? glowAt(p, t.bow) : bow(p, t.bow, lids)));
       later(t.clap - CLAP_LEAD_MS, () => setClap(true));

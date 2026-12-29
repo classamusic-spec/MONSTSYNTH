@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, 
 import { clipForCell, moveCell, setCell } from '../../magic/arrange';
 import { toggleSleep, toggleSolo, togglePaintSleep } from '../../model/edits';
 import { MONSTERS } from '../../model/monsters';
-import { activeClip, trackHasLoop } from '../../model/project';
+import { activeClip, songBeats, trackHasLoop } from '../../model/project';
 import type { MonsterKind, Project } from '../../model/types';
 import { PAINT_ROW } from '../../model/types';
 import { selectTrack, setLabView, setScreen } from '../../store/actions';
@@ -103,7 +103,7 @@ interface Drag {
   pointerId: number;
   rowId: string;
   startCol: number;
-  startFilled: boolean;
+  target: HTMLElement | null;
   mode: 'pending' | 'fill' | 'move';
   x0: number;
   y0: number;
@@ -195,7 +195,13 @@ export function BlocksScreen() {
     if (row) studio.chirp(voiceOf(row), 'pop');
   };
 
+  useEffect(() => () => {
+    if (drag.current?.listenTimer) clearTimeout(drag.current.listenTimer);
+    drag.current = null;
+  }, []);
+
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (drag.current || e.button > 0) return;
     const hit = cellFrom(e.clientX, e.clientY);
     if (!hit) return;
     e.preventDefault();
@@ -212,7 +218,7 @@ export function BlocksScreen() {
       pointerId: e.pointerId,
       rowId: hit.rowId,
       startCol: hit.col,
-      startFilled: !!cell,
+      target: null,
       mode: cell ? 'pending' : 'fill',
       x0: e.clientX,
       y0: e.clientY,
@@ -245,7 +251,16 @@ export function BlocksScreen() {
     if (d.mode === 'move') {
       const ghost = ghostRef.current;
       if (ghost) ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
-      if (hit && hit.rowId === d.rowId) d.lastCol = hit.col;
+      const valid = hit && hit.rowId === d.rowId;
+      const next = valid ? hit.col : d.startCol;
+      if (next !== d.lastCol) {
+        d.target?.removeAttribute('data-drop');
+        d.lastCol = next;
+        d.target = next === d.startCol ? null : gridRef.current?.querySelector<HTMLElement>(
+          `[data-cell][data-row="${CSS.escape(d.rowId)}"][data-col="${next}"]`,
+        ) ?? null;
+        if (d.target) d.target.dataset.drop = 'true';
+      }
     }
   };
 
@@ -254,6 +269,14 @@ export function BlocksScreen() {
     if (!d || d.pointerId !== e.pointerId) return;
     drag.current = null;
     if (d.listenTimer) clearTimeout(d.listenTimer);
+    d.target?.removeAttribute('data-drop');
+    // The browser can take a gesture for a system shortcut. Releasing capture
+    // this way must never pop a block or commit an unintended drop.
+    if (e.type !== 'pointerup') {
+      setDragging(null);
+      studio.stopAudition();
+      return;
+    }
     if (d.mode === 'pending') {
       clear(d.rowId, d.startCol);
     } else if (d.mode === 'move') {
@@ -313,19 +336,30 @@ export function BlocksScreen() {
   const draggingRow = dragging ? rows.find((r) => r.id === dragging.rowId) : null;
   // No loops yet: the blocks sit under the empty card, so Tab goes straight to its buttons.
   const noLoops = rows.every((r) => !r.clipId);
+  const seconds = Math.round(songBeats(project) * 60 / project.tempo);
   // A song with no loops yet can start straight on Boom's beat grid.
   const beatTrack = project.tracks.find((t) => t.monster === 'boom' && canGrid(t, project.loopBeats));
 
   return (
     <section className="blocks" aria-label="Monster Blocks: arrange your song">
+      {!noLoops && (
+        <header className="blocks-title">
+          <Icon name="blocks" />
+          <h1>{project.name}</h1>
+          <span><Icon name="note" /> {project.tempo} bpm</span>
+          <time dateTime={`PT${seconds}S`}>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</time>
+        </header>
+      )}
       <div
         ref={gridRef}
+        inert={noLoops}
         className="blocks-grid"
         style={{ ['--cols' as string]: cols, ['--rows' as string]: rows.length }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onLostPointerCapture={onPointerUp}
         data-col="-1"
         role="group"
         aria-label="Song blocks"
@@ -429,11 +463,16 @@ export function BlocksScreen() {
       )}
       {noLoops && (
         <div className="blocks-empty">
-          <MonsterArt kind="bloop" />
-          <p>Make a loop in the Lab first — then build your song here!</p>
+          <div className="blocks-halo" aria-hidden>
+            <Icon name="note" className="halo-note" />
+            <MonsterArt kind="bloop" />
+            <Icon name="stars" className="halo-stars" />
+          </div>
+          <h1>Build a song</h1>
+          <p>Record a loop or make a beat to get your first blocks.</p>
           <div className="blocks-empty-go">
             <button className="btn-primary" onClick={() => setScreen('lab')}>
-              Go to the Lab
+              <Icon name="lab" /> Go to the Lab
             </button>
             {/* No words needed: Boom and the stones open Boom's beat grid, ready for a first stone. */}
             {beatTrack && (
@@ -447,7 +486,7 @@ export function BlocksScreen() {
                 }}
               >
                 <MonsterArt kind="boom" />
-                <Icon name="grid" />
+                Make a beat
               </button>
             )}
           </div>

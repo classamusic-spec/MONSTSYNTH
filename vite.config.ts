@@ -28,7 +28,7 @@ export default defineConfig({
         scope: './',
         display: 'fullscreen',
         display_override: ['fullscreen', 'standalone'],
-        orientation: 'landscape',
+        orientation: 'any',
         background_color: '#141646',
         theme_color: '#141646',
         categories: ['music', 'kids', 'education'],
@@ -40,14 +40,15 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        clientsClaim: true,
       },
     }),
   ],
   build: demo
-    ? { target: 'es2022', outDir: 'dist-demo', assetsInlineLimit: 10_000_000, cssCodeSplit: false, chunkSizeWarningLimit: 2000 }
+    ? { target: 'es2022', outDir: 'dist-demo', rolldownOptions: { output: { codeSplitting: false } }, assetsInlineLimit: 10_000_000, cssCodeSplit: false, chunkSizeWarningLimit: 2600 }
     : { target: 'es2022', sourcemap: false, chunkSizeWarningLimit: 900 },
   test: {
     environment: 'node',

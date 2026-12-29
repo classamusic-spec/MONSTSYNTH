@@ -1,3 +1,5 @@
+import { Logo } from './Logo';
+import { WorldControls } from './World';
 import { trackHasLoop } from '../../model/project';
 import { openBeats, setLabView, setScreen } from '../../store/actions';
 import { labFace, useApp, type AppState, type Screen } from '../../store/store';
@@ -28,13 +30,14 @@ const ITEMS: { screen: Place; icon: IconName; label: string }[] = [
   { screen: 'learn', icon: 'note', label: 'Learn' },
 ];
 
-export function NavDock() {
+export function NavDock(props: { place: number; onChange: (place: number) => void }) {
   const screen = useApp((s) => s.screen);
   const face = useApp(labFace);
   const here: Place = screen === 'lab' && face === 'grid' ? 'beats' : screen;
   const fresh = useApp(newBlockMonster);
   return (
     <nav className="dock" aria-label="Places">
+      <Logo tagline={false} size="m" />
       <div className="dock-group">
         {ITEMS.map((it) => (
           <button
@@ -60,6 +63,7 @@ export function NavDock() {
           </button>
         ))}
       </div>
+      <WorldControls {...props} />
     </nav>
   );
 }

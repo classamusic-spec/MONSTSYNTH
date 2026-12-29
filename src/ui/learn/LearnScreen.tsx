@@ -1,3 +1,4 @@
+import { LiveBand } from '../monsters/LiveBand';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   bandMonsters,
@@ -64,15 +65,15 @@ export function LearnScreen() {
 
 function SongPicker({ onPick }: { onPick: (id: string) => void }) {
   const stars = useApp((s) => s.settings.lessonStars);
+  const lessons = ['first-beat', ...TEACH_SONGS.map((song) => song.id)];
+  const total = lessons.reduce((n, id) => n + (stars[id] ?? 0), 0);
   return (
     <section className="learn" aria-label="Learn a song">
       <header className="learn-head">
-        <div className="learn-teachers" aria-hidden>
-          <MonsterArt kind="bloop" />
-          <MonsterArt kind="spark" />
-          <MonsterArt kind="mimic" />
+        <h1 className="learn-title"><Icon name="note" /> Learn a song</h1>
+        <div className="learn-score" role="img" aria-label={`${total} of ${lessons.length * 3} stars earned`}>
+          <Icon name="star" /> {total} / {lessons.length * 3}
         </div>
-        <h1 className="learn-title">Learn a song</h1>
       </header>
       <div className="lesson-shelf" role="group" aria-label="Songs to learn">
         <button
@@ -102,7 +103,10 @@ function SongPicker({ onPick }: { onPick: (id: string) => void }) {
               aria-label={`${song.title}. ${earned ? `${earned} of 3 stars.` : 'New!'}`}
               onClick={() => onPick(song.id)}
             >
-              <SongArt picture={song.picture} hue={HUES[song.picture]} />
+              <span className="lesson-cover" style={{ '--hue': HUES[song.picture] } as CSSProperties} aria-hidden>
+                <SongArt picture={song.picture} hue={HUES[song.picture]} />
+                <MonsterArt kind={song.teacher} />
+              </span>
               <span className="lesson-card-title">{song.title}</span>
               <span className="lesson-card-foot">
                 <span className="lesson-level" aria-hidden title="How long">
@@ -170,6 +174,7 @@ function Lesson({ song, onExit }: { song: TeachSong; onExit: () => void }) {
   const [phrase, setPhrase] = useState(0);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('listen');
+  const [slowDemo, setSlowDemo] = useState(false);
   const [helper, setHelper] = useState(() => getState().settings.ageMode === 'little');
   const [stars, setStars] = useState(0);
   const mistakes = useRef(0);
@@ -212,15 +217,17 @@ function Lesson({ song, onExit }: { song: TeachSong; onExit: () => void }) {
   };
 
   const listen = useCallback(
-    (p: number) => {
+    (p: number, slowly = false) => {
       clearTimer();
+      setSlowDemo(slowly);
       setPhrase(p);
       setIndex(0);
       setPhase('listen');
       const events = phraseEvents(song, p);
       const end = Math.max(...events.map((e) => e.absBeat + e.dur));
+      // Slow listening is a one-phrase replay. The next part and saved song keep their tempo.
       const ok = studio.lessonPlay(events, {
-        tempo: song.tempo,
+        tempo: slowly ? Math.round(song.tempo * 0.65) : song.tempo,
         key: song.key,
         lengthBeats: end + 0.35,
         onEnd: () => setPhase((ph) => (ph === 'listen' ? 'play' : ph)),
@@ -432,6 +439,19 @@ function Lesson({ song, onExit }: { song: TeachSong; onExit: () => void }) {
             ))}
           </span>
         </div>
+        {phase !== 'band' && (
+          <button
+            className="lesson-btn lesson-slow"
+            aria-label="Slow replay"
+            title="Listen more slowly"
+            disabled={phase === 'done' || phase === 'cheer'}
+            data-on={phase === 'listen' && slowDemo}
+            onClick={() => listen(phrase, true)}
+          >
+            <Icon name="turtle" />
+            <span>Slow</span>
+          </button>
+        )}
         {phase === 'band' ? (
           <button className="lesson-btn" aria-label="Stop" onClick={stopBand}>
             <Icon name="stop" />
@@ -440,6 +460,7 @@ function Lesson({ song, onExit }: { song: TeachSong; onExit: () => void }) {
           <button
             className="lesson-btn"
             aria-label="Listen again"
+            title="Listen again"
             disabled={phase === 'done' || phase === 'cheer'}
             onClick={() => listen(phrase)}
           >
@@ -473,13 +494,14 @@ function Lesson({ song, onExit }: { song: TeachSong; onExit: () => void }) {
             if (e.detail === 0) tapTeacher();
           }}
         >
-          <MonsterArt kind={song.teacher} />
+          <MonsterArt instrument kind={song.teacher} />
+          <LiveBand />
         </button>
         <div className="lesson-bubble">
           <span className="lesson-cue" data-phase={phase}>
             {phase === 'listen' && (
               <>
-                <Icon name="speaker" /> Listen…
+                <Icon name={slowDemo ? 'turtle' : 'speaker'} /> {slowDemo ? 'Slowly…' : 'Listen…'}
               </>
             )}
             {phase === 'play' && (

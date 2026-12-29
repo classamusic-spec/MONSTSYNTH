@@ -13,7 +13,6 @@ import { Icon, type IconName } from '../icons/Icon';
 import { DRUM_COLORS, NoteText } from '../lab/glyphs';
 import { MonsterArt } from '../monsters/MonsterArt';
 import { star5 } from '../monsters/shapes';
-import { say } from '../shell/bubbles';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SOUND PAINTING — draw your music. Colours are monsters, height is pitch,
@@ -86,7 +85,7 @@ function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke, w: number, h: numb
   }
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  if (pts.length <= 2) {
+  if (pts.length <= 2 || (pts.length === 4 && pts[0] === pts[2] && pts[1] === pts[3])) {
     const color = strokeColor(s.brush, 0);
     ctx.fillStyle = color;
     ctx.globalAlpha = 0.3;
@@ -99,18 +98,28 @@ function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke, w: number, h: numb
     ctx.fill();
     return;
   }
-  for (const pass of [0, 1, 2]) {
-    for (let i = 0; i + 3 < pts.length; i += 2) {
-      ctx.strokeStyle = pass === 2 ? 'rgba(255,255,255,0.55)' : strokeColor(s.brush, i);
-      ctx.globalAlpha = pass === 0 ? 0.25 : 1;
-      ctx.lineWidth = pass === 0 ? base * 2.6 : pass === 1 ? base : base * 0.28;
-      ctx.beginPath();
-      ctx.moveTo(pts[i] * w, pts[i + 1] * h - (pass === 2 ? base * 0.18 : 0));
-      ctx.lineTo(pts[i + 2] * w, pts[i + 3] * h - (pass === 2 ? base * 0.18 : 0));
-      ctx.stroke();
-    }
+  // One continuous path keeps the translucent edge smooth at every join.
+  // The rainbow follows time, independent of how many move events a pen sends.
+  let ink: string | CanvasGradient = strokeColor(s.brush, 0);
+  if (s.brush === 'rainbow') {
+    ink = ctx.createLinearGradient(0, 0, w, 0);
+    for (let i = 0; i <= 16; i++) ink.addColorStop(i / 16, strokeColor('rainbow', i * 5));
   }
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(pts[0] * w, pts[1] * h);
+  for (let i = 2; i + 1 < pts.length; i += 2) ctx.lineTo(pts[i] * w, pts[i + 1] * h);
+  ctx.strokeStyle = ink;
+  ctx.globalAlpha = 0.2;
+  ctx.lineWidth = base * 2.4;
+  ctx.stroke();
   ctx.globalAlpha = 1;
+  ctx.lineWidth = base * 1.22;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.lineWidth = base * 0.26;
+  ctx.stroke();
+  ctx.restore();
 }
 
 function distanceToStroke(s: Stroke, x: number, y: number, aspect: number): number {
@@ -135,6 +144,25 @@ function distanceToStroke(s: Stroke, x: number, y: number, aspect: number): numb
   return best;
 }
 
+function FirstStroke({ brush }: { brush: PaintBrush }) {
+  const painter = brushMonster(brush, 0);
+  return (
+    <div className="paint-hello" aria-hidden style={{ '--paint-color': colorOf(painter) } as CSSProperties}>
+      <MonsterArt kind={painter} />
+      <svg className="paint-trace" viewBox="0 0 400 140" fill="none" preserveAspectRatio="none">
+        <path
+          d="M12 111 C80 111 75 11 147 38 S215 157 293 93 Q320 70 359 45"
+          stroke="currentColor" strokeWidth="4" strokeLinecap="round"
+          strokeDasharray="3 13" vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      <Icon name="note" className="paint-trace-note" />
+      <Icon name="brush" className="paint-trace-brush" />
+      <span>Draw your music!</span>
+    </div>
+  );
+}
+
 let greeted = false;
 
 export function PaintScreen() {
@@ -150,19 +178,20 @@ export function PaintScreen() {
   const recordedMimic = tracks.some((t) => t.monster === 'mimic' && t.sampleId !== null);
   const laneNames = style !== 'off' && brush !== 'boom' && !(brush === 'mimic' && recordedMimic);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const beatsRef = useRef<HTMLDivElement>(null);
   const ribbonRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fxRef = useRef<HTMLCanvasElement>(null);
   const live = useRef<{ pointerId: number; stroke: Stroke; lastLane: number; lastX: number; lastNoteAt: number; notes: number } | null>(null);
-  const erasing = useRef<Set<string> | null>(null);
+  const erasing = useRef<{ pointerId: number; ids: Set<string> } | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const bursts = useRef<Burst[]>([]);
   const size = useRef({ w: 1, h: 1 });
 
   useEffect(() => {
-    if (greeted) return;
+    if (greeted || !getState().settings.hints || getState().project.painting.strokes.length > 0) return;
     greeted = true;
-    say({ text: 'Draw your music!', icon: 'brush', monster: 'bloop' });
+    studio.chirp('bloop', 'huh');
   }, []);
 
   // Resize canvases to the element and the screen's pixel density.
@@ -170,7 +199,7 @@ export function PaintScreen() {
     const wrap = wrapRef.current;
     if (!wrap) return;
     const fit = () => {
-      const r = wrap.getBoundingClientRect();
+      const r = { width: wrap.clientWidth, height: wrap.clientHeight };
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       size.current = { w: r.width, h: r.height };
       for (const c of [canvasRef.current, fxRef.current]) {
@@ -224,10 +253,19 @@ export function PaintScreen() {
     let playing = false;
     let beatFrac = 0;
     let dirty = false;
+    let lit: HTMLElement | null = null;
     const offFrame = onFrame((p) => {
       playing = p.playing;
       beatFrac = p.playing && p.beat >= 0 ? (p.beat % p.loopBeats) / p.loopBeats : 0;
       if (!playing && bursts.current.length === 0 && !dirty) return;
+      const next = playing && p.beat >= 0
+        ? beatsRef.current?.children.item(Math.floor(p.beat % p.loopBeats)) as HTMLElement | null
+        : null;
+      if (next !== lit) {
+        lit?.removeAttribute('data-now');
+        if (next) next.dataset.now = 'true';
+        lit = next;
+      }
       dirty = playing || bursts.current.length > 0;
       const c = fxRef.current;
       const ctx = c?.getContext('2d');
@@ -270,13 +308,13 @@ export function PaintScreen() {
   }, []);
 
   const norm = (e: ReactPointerEvent) => {
-    const r = wrapRef.current!.getBoundingClientRect();
+    const r = canvasRef.current!.getBoundingClientRect();
     return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
   };
 
-  const singAt = (y: number, n: number, weight: number) => {
+  const singAt = (picked: PaintBrush, y: number, n: number, weight: number) => {
     flashLane(laneForY(y));
-    const monster = brushMonster(brush, n);
+    const monster = brushMonster(picked, n);
     const track = tracks.find((t) => t.monster === monster);
     if (track) studio.hit(track.id, laneForY(y), { vel: 0.55 + weight * 0.4 }, { record: false });
     else studio.hitMonster(monster, laneForY(y), 0.55 + weight * 0.4);
@@ -284,14 +322,15 @@ export function PaintScreen() {
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.preventDefault();
+    if (live.current || erasing.current) return;
     wrapRef.current?.setPointerCapture?.(e.pointerId);
     const { x, y } = norm(e);
     if (tool === 'eraser') {
-      erasing.current = new Set();
+      erasing.current = { pointerId: e.pointerId, ids: new Set() };
       eraseAt(x, y);
       return;
     }
-    if (live.current) return;
+    wrapRef.current?.setAttribute('data-drawing', 'true');
     const weight = e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 0.6;
     live.current = {
       pointerId: e.pointerId,
@@ -301,12 +340,12 @@ export function PaintScreen() {
       lastNoteAt: performance.now(),
       notes: 1,
     };
-    singAt(y, 0, weight);
+    singAt(brush, y, 0, weight);
     redraw();
   };
 
   const eraseAt = (x: number, y: number) => {
-    const set = erasing.current;
+    const set = erasing.current?.ids;
     if (!set) return;
     const { w, h } = size.current;
     const aspect = w / Math.max(1, h);
@@ -322,6 +361,7 @@ export function PaintScreen() {
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (erasing.current) {
+      if (e.pointerId !== erasing.current.pointerId) return;
       const { x, y } = norm(e);
       eraseAt(x, y);
       return;
@@ -340,7 +380,7 @@ export function PaintScreen() {
     const now = performance.now();
     const moved = Math.abs(e.clientX - l.lastX);
     if ((lane !== l.lastLane || moved > w / 16 || l.stroke.kind === 'stars') && now - l.lastNoteAt > 90) {
-      singAt(y, l.notes, l.stroke.weight);
+      singAt(l.stroke.brush, y, l.notes, l.stroke.weight);
       l.notes++;
       l.lastLane = lane;
       l.lastX = e.clientX;
@@ -351,15 +391,17 @@ export function PaintScreen() {
 
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (erasing.current) {
-      const ids = [...erasing.current];
+      if (e.pointerId !== erasing.current.pointerId) return;
+      const ids = [...erasing.current.ids];
       erasing.current = null;
-      if (ids.length) commit((p) => eraseStrokes(p, ids));
+      if (e.type === 'pointerup' && ids.length) commit((p) => eraseStrokes(p, ids));
       setHidden(new Set());
       return;
     }
     const l = live.current;
     if (!l || l.pointerId !== e.pointerId) return;
     live.current = null;
+    wrapRef.current?.removeAttribute('data-drawing');
     const stroke = l.stroke;
     if (stroke.points.length === 2 && stroke.kind === 'line') stroke.points.push(stroke.points[0], stroke.points[1]);
     commit((p) => addStroke(p, stroke));
@@ -375,6 +417,7 @@ export function PaintScreen() {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onLostPointerCapture={onPointerUp}
         role="img"
         aria-label={`Painting with ${painting.strokes.length} marks. Draw to make music: higher is higher notes, left to right is time.`}
       >
@@ -383,9 +426,9 @@ export function PaintScreen() {
             <span key={top} style={{ top: `${top}%` }} />
           ))}
         </div>
-        <div className="paint-beats" aria-hidden>
+        <div className="paint-beats" ref={beatsRef} aria-hidden>
           {Array.from({ length: loopBeats }, (_, i) => (
-            <span key={i} data-bar={(i + 1) % beatsPerBar === 0} />
+            <span key={i} data-bar={(i + 1) % beatsPerBar === 0}><b>{i + 1}</b></span>
           ))}
         </div>
         {/* Higher on the canvas = higher note: the keys' colours (and names) down the left
@@ -416,17 +459,21 @@ export function PaintScreen() {
         )}
         <canvas ref={canvasRef} />
         <canvas ref={fxRef} className="paint-fx" />
-        {painting.strokes.length === 0 && (
-          <div className="paint-hello" aria-hidden>
-            <MonsterArt kind="bloop" />
-          </div>
-        )}
+        {painting.strokes.length === 0 && tool !== 'eraser' && <FirstStroke brush={brush} />}
       </div>
 
       <div className="paint-bar">
         <div className="paint-tools" role="radiogroup" aria-label="Tools">
           {TOOLS.map((t) => (
-            <button key={t.tool} className="paint-tool" role="radio" aria-checked={tool === t.tool} data-on={tool === t.tool} onClick={() => setPaintTool(t.tool)}>
+            <button
+              key={t.tool}
+              className="paint-tool"
+              role="radio"
+              aria-label={t.label}
+              aria-checked={tool === t.tool}
+              data-on={tool === t.tool}
+              onClick={() => setPaintTool(t.tool)}
+            >
               <Icon name={t.icon} />
               <span>{t.label}</span>
             </button>
@@ -444,10 +491,11 @@ export function PaintScreen() {
               data-brush={b}
               onClick={() => {
                 setPaintBrush(b);
-                singAt(0.4, 0, 0.6);
+                // The state update renders after this handler, so use the button's own brush.
+                singAt(b, 0.4, 0, 0.6);
               }}
             >
-              {b !== 'rainbow' && <MonsterArt kind={b} />}
+              {b !== 'rainbow' ? <MonsterArt kind={b} /> : <Icon name="stars" />}
             </button>
           ))}
         </div>

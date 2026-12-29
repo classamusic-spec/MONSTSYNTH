@@ -53,9 +53,9 @@ import { SurfaceSide } from './SurfaceSide';
 
 const NO_NOTES: NoteEvent[] = [];
 const ALL_PADS = [0, 1, 2, 3, 4, 5, 6, 7];
-/** Phones (the short-screen layout) show at most this many drum rows. */
+/** Four Maker drums plus one swappable row fit in the compact layout. */
 const PHONE = '(max-height: 559px)';
-const PHONE_ROWS = 5;
+const COMPACT_ROWS = 5;
 /** The smallest stone a finger gets (its hit area, half of each gap included). */
 const MIN_STONE = 44;
 /** Px a finger may wander before a tap becomes a swipe. */
@@ -168,7 +168,7 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
 
   // More drums than fit at a finger's size: the least-used extras fold behind '+N'.
   // Rows already on screen stay put; a drum picked from the tray pushes out the least used.
-  const [fit, setFit] = useState(() => (typeof matchMedia === 'function' && matchMedia(PHONE).matches ? PHONE_ROWS : ALL_PADS.length));
+  const [fit, setFit] = useState(() => (typeof matchMedia === 'function' && matchMedia(PHONE).matches ? COMPACT_ROWS : ALL_PADS.length));
   const [pins, setPins] = useState<number[]>([]);
   const [onScreen, setOnScreen] = useState<number[]>([]);
   const fold = useMemo(
@@ -205,6 +205,7 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
   const addSlot = spare.length > 0 || folded.length > 0;
   // The '+' tray: closed, or open (from a touch, or from a keyboard: then focus moves in and back out).
   const [picker, setPicker] = useState<false | 'touch' | 'key'>(false);
+  const addRef = useRef<HTMLButtonElement>(null);
 
   // Roving keyboard focus, by row step (col -1 is the row's drum picture).
   const [focus, setFocus] = useState<{ step: number; col: number }>({ step: 0, col: 0 });
@@ -229,8 +230,8 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
    */
   const undoStep = useRef<{ key: string; token: Project } | null>(null);
   // What imperative handlers need from the latest render.
-  const view = useRef({ rows, grid, cols, lengthBeats, notes, sustain, all: all.length, spare: spare.length });
-  view.current = { rows, grid, cols, lengthBeats, notes, sustain, all: all.length, spare: spare.length };
+  const view = useRef({ rows, grid, cols, lengthBeats, notes, sustain });
+  view.current = { rows, grid, cols, lengthBeats, notes, sustain };
 
   const register = useCallback((step: number, col: number, el: HTMLDivElement | null) => {
     if (el) cellEls.current.set(`${step}:${col}`, el);
@@ -272,18 +273,14 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
     const root = rootRef.current;
     const box = root?.querySelector<HTMLElement>('.grid-rows');
     if (!lane.folds || !root || !box) return;
-    let n = PHONE_ROWS;
+    let n = COMPACT_ROWS;
     if (typeof matchMedia !== 'function' || !matchMedia(PHONE).matches) {
       const h = box.getBoundingClientRect().height;
       const rg = parseFloat(getComputedStyle(box).rowGap) || 0;
       if (h <= 0) return;
-      const fits = (height: number) => Math.floor((height + rg + 0.5) / (MIN_STONE + rg / 2));
-      n = fits(h);
-      // The '+' under the drum pictures is only there for folded drums: if every
-      // drum would fit in its room, show them all (and the '+' goes away).
-      const slot = root.querySelector<HTMLElement>('.grid-add-head');
-      const v = view.current;
-      if (slot && slot.offsetParent !== null && v.spare === 0 && fits(h + slot.getBoundingClientRect().height + rg) >= v.all) n = v.all;
+      // Keep room for at least one extra beyond Maker's four base drums.
+      // The picker lives beside the grid, so opening it never costs a row.
+      n = Math.max(COMPACT_ROWS, Math.floor((h + rg) / (MIN_STONE + rg / 2)));
     }
     setFit((f) => (f === n ? f : n));
   }, [lane.folds]);
@@ -834,34 +831,37 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
   /** Close the tray; a keyboard user lands back on the '+' they came from. */
   const closePicker = () => {
     setPicker(false);
-    if (picker !== 'key') return;
-    const btn = [...(rootRef.current?.parentElement?.querySelectorAll<HTMLElement>('.grid-add') ?? [])].find((b) => b.offsetParent !== null);
-    btn?.focus({ preventScroll: true });
+    if (picker === 'key') addRef.current?.focus({ preventScroll: true });
   };
   const pickRow = (pad: number) => {
     studio.auditionStep(track.id, pad, 0.85);
     if (!base.includes(pad)) setKept((k) => (k.includes(pad) ? k : [...k, pad]));
     setPins((p) => [pad, ...p.filter((x) => x !== pad)]);
     closePicker();
+    // If all eight drums now fit, the picker disappears with its button.
+    // Keep the keyboard on the added row instead of dropping focus to body.
+    if (picker === 'key') requestAnimationFrame(() => {
+      if (!addRef.current) cellEl(pad, 0)?.focus({ preventScroll: true });
+    });
   };
-  const addButton = (where: 'head' | 'side') =>
-    addSlot && (
-      <button
-        className={`grid-add grid-add-${where} ${where === 'side' ? 'tool-btn' : ''}`}
-        data-folded={folded.length}
-        aria-label={folded.length > 0 ? `${folded.length} more drums` : 'More drums'}
-        aria-expanded={!!picker}
-        onClick={(e) => setPicker((o) => (o ? false : e.detail === 0 ? 'key' : 'touch'))}
-      >
-        <AddFace folded={folded} />
-      </button>
-    );
+  const addButton = addSlot && (
+    <button
+      ref={addRef}
+      className="grid-add grid-add-head tool-btn"
+      data-folded={folded.length}
+      aria-label={folded.length > 0 ? `${folded.length} more drums` : 'More drums'}
+      aria-expanded={!!picker}
+      onClick={(e) => setPicker((o) => (o ? false : e.detail === 0 ? 'key' : 'touch'))}
+    >
+      <AddFace folded={folded} />
+    </button>
+  );
 
   const tpl = gridTemplate(cols, beatsPerBar);
   const Row = lane.Row;
   return (
     <div className="surface surface-grid" data-monster={track.monster} data-view="grid" data-lane={lane.kind}>
-      <SurfaceSide track={track} face="grid" extra={addButton('side')} />
+      <SurfaceSide track={track} face="grid" extra={addButton} />
       <div
         ref={rootRef}
         className="step-grid"
@@ -907,7 +907,6 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
             <polyline className="bead-contour" />
           </svg>
         )}
-        {addButton('head')}
         <span className="grid-beam" aria-hidden />
       </div>
       {picker && addSlot && <AddRowPicker folded={folded} spare={spare} focusFirst={picker === 'key'} onPick={pickRow} onClose={closePicker} />}

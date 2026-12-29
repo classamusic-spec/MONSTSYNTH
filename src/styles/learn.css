@@ -1,135 +1,165 @@
-/* ── Learn: song lessons ───────────────────────────────────────────────────── */
-
-.learn {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap);
-  min-height: 0;
+/* The shelf shares its edging and headings with Songs. Show the whole set
+   in a 3 x 3 grid where it fits. Compact phones can browse with a vertical swipe. */
+.learn-title svg {
+  color: #ffdc56;
+  filter: drop-shadow(0 3px #864328);
 }
 
-.learn-head {
-  flex: 0 0 auto;
+.learn-score {
   display: flex;
+  gap: 0.5em;
   align-items: center;
-  justify-content: center;
-  gap: var(--gap);
+  min-height: 44px;
+  font-weight: 650;
+  font-size: var(--fs-m);
+  font-variant-numeric: tabular-nums;
+  padding: 0.4em 0.95em;
+  color: white;
+  border-radius: 40px;
+  border: 2px solid var(--edge-strong);
+  background: #211940e6;
+  box-shadow: inset 0 2px #0e0924;
 }
 
-.learn-teachers {
-  display: flex;
-}
-
-.learn-teachers .monster-svg {
-  width: clamp(40px, 10vmin, 76px);
-  height: auto;
-  margin-inline: -4px;
-}
-
-.learn-title {
-  margin: 0;
-  font-size: var(--fs-l);
-  font-weight: 700;
-  color: var(--ink);
+.learn-score svg {
+  color: #ffdc56;
+  filter: drop-shadow(0 2px #d47429);
+  font-size: 1.2em;
 }
 
 .lesson-shelf {
-  --card-w: clamp(150px, 36vmin, 250px);
-  flex: 1 1 auto;
-  min-height: 0;
   display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: minmax(0, 1fr);
-  grid-auto-columns: var(--card-w);
-  gap: var(--gap);
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding: var(--gap-s) var(--gap-s) var(--gap);
-  scroll-snap-type: x proximity;
-  touch-action: pan-x;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-
-.lesson-shelf::-webkit-scrollbar {
-  display: none;
-}
-
-@media (min-height: 640px) {
-  .lesson-shelf {
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* One row on short screens: wider cards so the pictures fill them. */
-@media (max-height: 639px) {
-  .lesson-shelf {
-    --card-w: clamp(150px, 56vh, 250px);
-  }
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(120px, 1fr));
+  gap: var(--cover-gap);
+  container-type: inline-size;
 }
 
 .lesson-card {
-  position: relative;
+  display: grid;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
+  grid-template-columns: 43% minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px;
-  padding: 8px;
-  border-radius: var(--radius-l);
-  background: var(--panel);
-  border: 2px solid var(--edge);
-  box-shadow: var(--shadow);
-  scroll-snap-align: start;
-  text-align: center;
-  transition: transform var(--t) var(--ease-pop);
+  text-align: left;
+  padding: calc(var(--cover-rim) * 1.25);
+  gap: var(--cover-rim) calc(var(--cover-rim) * 2);
 }
 
-.lesson-card:active {
-  transform: scale(0.95);
-}
-
-.lesson-card .song-art {
-  flex: 1 1 auto;
-  min-height: 0;
+.first-beat-art,
+.lesson-cover {
+  grid-row: span 2;
   width: 100%;
-  max-width: 100%;
-  aspect-ratio: 1;
-  object-fit: contain;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  position: relative;
+  background:
+    radial-gradient(circle at 10% 21%, #fffd 0 1%, transparent 1.4%),
+    radial-gradient(circle at 90% 17%, #fff9 0 1%, transparent 1.5%),
+    radial-gradient(circle at 17% 86%, #fffb 0 1%, transparent 1.5%),
+    radial-gradient(ellipse at 47% 30%, hsl(var(--hue) 92% 61%), transparent 80%),
+    linear-gradient(145deg, hsl(calc(var(--hue) - 12) 60% 42%), hsl(calc(var(--hue) + 18) 55% 17%));
+  box-shadow: inset 0 2px 3px #0a043451, inset 0 -2px 1px #ffffff38;
+  border-radius: calc(var(--cover-edge) - var(--cover-rim));
+}
+
+.first-beat-art {
+  --hue: 260;
+}
+
+.first-beat-art .monster-svg {
+  width: 94cqmin;
+  height: 94cqmin;
+}
+
+.lesson-cover .song-art {
+  width: 84cqmin;
+  height: 84cqmin;
+  translate: -6% -4%;
+  rotate: -6deg;
+  filter: drop-shadow(0 3px #3218425c) drop-shadow(0 6px 6px #120e4442);
+}
+
+.lesson-cover .song-art > rect {
+  display: none;
+}
+
+.lesson-cover .monster-svg {
+  position: absolute;
+  bottom: 1%;
+  right: 0;
+  width: 46cqmin;
+  height: 46cqmin;
+  rotate: 8deg;
 }
 
 .lesson-card-title {
-  flex: 0 0 auto;
-  max-width: 100%;
-  font-size: var(--fs-s);
-  font-weight: 600;
-  color: var(--ink);
-  line-height: 1.15;
+  font-size: clamp(14px, 1.85cqw, 24px);
+  font-weight: 650;
+  line-height: 1.12;
+  text-wrap: balance;
+  text-shadow: 0 2px #19113e;
 }
 
 .lesson-card-foot {
-  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: 100%;
-  padding-inline: 4px;
+  gap: 2px;
 }
 
 .lesson-level {
   display: flex;
-  color: var(--ink-3);
-  font-size: var(--fs-s);
+  color: #78f8d7;
+  font-size: clamp(11px, 1.3cqw, 17px);
 }
 
 .lesson-stars {
   display: flex;
   gap: 1px;
-  font-size: var(--fs-m);
+  font-size: clamp(14px, 1.8cqw, 24px);
 }
 
 .lesson-star {
-  color: rgba(150, 162, 255, 0.28);
+  color: #9990d5;
+  filter: drop-shadow(0 -2px #181039);
+}
+
+@media (orientation: portrait) {
+  .lesson-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    text-align: center;
+  }
+  .lesson-cover,
+  .first-beat-art {
+    grid-row: auto;
+  }
+  .lesson-card-title {
+    min-height: 2.24em;
+    font-size: var(--fs-m);
+    display: grid;
+    align-items: center;
+  }
+  .lesson-stars { font-size: var(--fs-m); }
+}
+
+@container (max-width: 850px) {
+  .lesson-card-foot { justify-content: center; }
+  .lesson-level { display: none; }
+  .lesson-card { text-align: center; }
+}
+
+@media (max-width: 725px) and (orientation: landscape) {
+  .lesson-shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 108px;
+    grid-template-rows: none;
+  }
 }
 
 .lesson-star[data-on='true'] {
@@ -175,9 +205,19 @@
   padding-inline-end: 42px;
 }
 
-@media (orientation: portrait) {
-  .lesson-bar {
-    padding-inline-end: 0;
+@media (min-height: 560px) {
+  .lesson-bar { padding-inline-end: 0; }
+}
+
+/* Place the title on the keyboard's centre line when the controls leave room. */
+@media (min-width: 920px) and (min-height: 560px) {
+  .lesson-bar { position: relative; }
+  .lesson-bar > button:first-child { margin-right: auto; }
+  .lesson-bar .lesson-heading {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100% - 530px);
   }
 }
 
@@ -188,8 +228,9 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--panel-2);
-  border: 2px solid var(--edge);
+  background: linear-gradient(#53458f, #2c245e);
+  box-shadow: inset 0 2px #ffffff3b, 0 3px #100c38;
+  border: 2px solid var(--edge-strong);
   color: var(--ink);
   font-size: calc(var(--tool) * 0.45);
   transition: transform var(--t-fast) var(--ease-out);
@@ -209,6 +250,32 @@
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.7);
 }
 
+.lesson-slow {
+  display: flex;
+  width: auto;
+  min-width: var(--tool);
+  padding: 0 0.6em;
+  gap: 0.4em;
+  justify-content: center;
+  border-radius: 99px;
+}
+
+.lesson-slow span {
+  font-size: var(--fs-s);
+  font-weight: 600;
+}
+
+.lesson-slow[data-on='true'] {
+  background: linear-gradient(#c0ffbf, #53ebbc);
+  color: #1b1541;
+  border-color: #e5ffec;
+}
+
+@media (max-width: 745px) {
+  .lesson-slow { padding: 0; }
+  .lesson-slow span { display: none; }
+}
+
 .lesson-heading {
   flex: 1 1 auto;
   min-width: 0;
@@ -220,9 +287,10 @@
 
 .lesson-name {
   max-width: 100%;
-  font-size: var(--fs-m);
+  font-size: clamp(14px, 3.6vmin, 28px);
   font-weight: 700;
   color: var(--ink);
+  text-shadow: 0 2px #0b062f;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -262,14 +330,16 @@
   padding: var(--gap);
   border-radius: var(--radius-l);
   background:
-    radial-gradient(90% 120% at 30% 100%, hsl(var(--song-hue) 60% 30% / 0.55) 0%, transparent 70%),
-    var(--panel);
-  border: 2px solid var(--edge);
-  box-shadow: var(--shadow);
+    radial-gradient(60% 100% at 22% 80%, hsl(var(--song-hue) 70% 60% / 0.32), transparent 80%),
+    linear-gradient(145deg, #20134bc7, #141138e8 70%);
+  border: 2px solid var(--edge-strong);
+  box-shadow: var(--shadow), inset 0 2px #ffffff1c, inset 0 -5px #0b06335c;
   overflow: hidden;
 }
 
 .lesson-teacher {
+  position: relative;
+  isolation: isolate;
   flex: 0 1 auto;
   height: 100%;
   max-height: min(320px, 100%);
@@ -303,6 +373,8 @@
 }
 
 .lesson-bubble {
+  position: relative;
+  z-index: 1;
   flex: 1 1 auto;
   min-width: 0;
   max-width: 34em;
@@ -326,14 +398,15 @@
 
 .lesson-cue[data-phase='play'] {
   color: #1a1440;
-  background: var(--spark);
+  background: linear-gradient(#ffed92, #ffcf3e);
+  box-shadow: inset 0 1px #fff9, 0 3px #a86118;
   animation: cue-pulse 1.2s var(--ease-in-out) infinite;
 }
 
 .lesson-cue[data-phase='cheer'],
 .lesson-cue[data-phase='done'] {
   color: #1a1440;
-  background: var(--good);
+  background: #67fcd1;
 }
 
 @keyframes cue-pulse {
@@ -353,7 +426,8 @@
   font-size: clamp(18px, 5.2vmin, 40px);
   font-weight: 700;
   line-height: 1.25;
-  color: var(--ink-3);
+  color: var(--ink-2);
+  text-shadow: 0 3px #100c3452;
 }
 
 /* Each syllable stands under a tag in its key's colour (and name). */
@@ -381,7 +455,8 @@
   color: #0b0d30;
   font: 700 max(12px, 0.5em) / 1 var(--font);
   font-style: normal;
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--k) 55%, black);
+  text-shadow: none;
+  box-shadow: inset 0 2px #ffffff7a, 0 3px 0 color-mix(in srgb, var(--k) 55%, black);
   transition:
     transform var(--t-fast) var(--ease-pop),
     box-shadow var(--t-fast);
@@ -461,6 +536,7 @@
 
 .lesson-done {
   position: absolute;
+  z-index: 3;
   inset: 0;
   display: flex;
   flex-direction: column;
@@ -514,8 +590,9 @@
 
 .lesson-keep {
   color: #1a1440;
-  background: var(--spark);
+  background: linear-gradient(#bafff1, #67fcd1);
   border-color: #fff;
+  box-shadow: 0 4px #218b98;
 }
 
 /* ── Lesson keys (big, one finger at a time) ──────────────────────────────── */
@@ -667,46 +744,6 @@
   .lesson-words {
     justify-content: center;
   }
-}
-
-/* Tall portrait tablets: all the songs fit in a 3-column shelf, no scrolling.
-   Rows are only as tall as their cards (no stretched dead space), and on a
-   shorter iPad the pictures shrink a little so every card still fits. */
-@media (orientation: portrait) and (min-height: 1000px) {
-  .lesson-shelf {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: none;
-    grid-auto-rows: auto;
-    grid-auto-columns: auto;
-    align-content: start;
-    /* Fits on iPad-sized portrait screens; scrolls rather than clips if not. */
-    overflow-x: hidden;
-    overflow-y: auto;
-    scroll-snap-type: none;
-    touch-action: pan-y;
-    overscroll-behavior-y: contain;
-  }
-  .lesson-card-title {
-    margin-top: auto;
-  }
-}
-
-/* Learn's "My first beat" card: Boom on warm stones. */
-.lesson-first-beat .first-beat-art {
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  border-radius: 18%;
-  background: radial-gradient(circle at 50% 35%, hsl(28 70% 42%), hsl(18 60% 22%));
-}
-
-.lesson-first-beat .first-beat-art .monster-svg {
-  width: 78%;
-  height: 78%;
 }
 
 /* ── Every touch answers: the teacher and the words ───────────────────────── */

@@ -16,7 +16,7 @@ import { hasGridFace } from '../magic/steps';
 import { MOON_BELL, moonLevel, moonSteps, SKY_BELL, skyVel } from '../magic/sky';
 import { LAUGHS, type LaughKind } from '../magic/tickle';
 import { gridLinesIn, isBounce, nextLine, nextOccurrence, snapDuration, wrap } from '../magic/timing';
-import { addMonster, recordNote, removeMonster, replaceLoopNotes, setRecordedDuration, setTrackSample, tidyLoop } from '../model/edits';
+import { addJam, addMonster, recordNote, removeMonster, replaceLoopNotes, setRecordedDuration, setTrackSample, tidyLoop } from '../model/edits';
 import { newId } from '../model/ids';
 import { MODE_CAPS, MONSTERS } from '../model/monsters';
 import { activeClip, projectHasMusic, songBeats, trackHasLoop } from '../model/project';
@@ -1138,7 +1138,12 @@ class Studio {
   /** Undo always ends a recording first, so a take is undone as one piece. */
   undo(): boolean {
     this.stopRecording();
-    return undo();
+    if (!undo()) return false;
+    // Undoing the only music (e.g. a fresh jam) must not leave a silent
+    // transport running. Beat Hop still has an audible pulse on a blank grid.
+    const s = getState();
+    if (s.screen === 'lab' && !gridShown(s) && s.transport.playing && !songHasSound(s.project, 'loop')) this.stop();
+    return true;
   }
 
   redo(): boolean {
@@ -1151,6 +1156,36 @@ class Studio {
   togglePlay() {
     if (getState().transport.playing) this.stop();
     else this.play();
+  }
+
+  /**
+   * Start a jam, or bring the missing parts in on the running beat. Returns
+   * the friends who joined ([] for a band that was ready), or null if silent.
+   */
+  jam(): MonsterKind[] | null {
+    const s = getState();
+    if (!this.ready || !s.ready || !s.awake || s.resting || s.overlay || s.screen !== 'lab' || s.guide) return null;
+    if (this.micBusy || s.transport.recording || s.transport.armed) return null;
+
+    const joined: MonsterKind[] = [];
+    if (commit((p) => addJam(p, s.selectedTrackId, s.settings.ageMode))) {
+      // A single commit adds both parts and their Blocks rows. Use the same
+      // celebration and sequencer look-ahead catch-up as a Beat Hop edit.
+      getState().project.tracks.forEach((t, i) => {
+        if (t === s.project.tracks[i]) return;
+        const clip = activeClip(t);
+        if (!clip) return;
+        joined.push(t.monster);
+        emitStudioEvent({ type: 'loop-created', trackId: t.id });
+        if (s.transport.playing) this.soundEdit(t, clip, clip.notes, [], [], { col: 0, preview: 'none' });
+      });
+    }
+    if (!songHasSound(getState().project, 'loop')) {
+      this.nothingToPlay();
+      return null;
+    }
+    if (!s.transport.playing) this.startTransport('loop');
+    return joined;
   }
 
   play() {
@@ -1444,10 +1479,11 @@ class Studio {
     if (this.mic && this.micRecording) emitStudioEvent({ type: 'mic-level', level: this.mic.level() });
     const playing = flags.playing && transport.playing;
     if (!playing) {
-      // Stopped: after a short settle (so last animations finish), frames rest until something changes.
-      const key = `${flags.recording}|${flags.armed}|${flags.mode}|${p.loopBeats}|${p.arrangement.length}`;
+      // Live keys and queued notes also wake the display when the transport
+      // is stopped. The sequence number catches a tap shorter than one frame.
+      const key = `${this.liveSeq}|${flags.recording}|${flags.armed}|${flags.mode}|${p.loopBeats}|${p.arrangement.length}`;
       const now = performance.now();
-      if (key !== this.idleKey) {
+      if (key !== this.idleKey || this.live.size || n) {
         this.idleKey = key;
         this.idleSince = now;
       } else if (now - this.idleSince > IDLE_SETTLE_MS) return;
@@ -1594,9 +1630,9 @@ class Studio {
     if (this.visuals.some((q) => q.v.source === 'laugh')) this.visuals = this.visuals.filter((q) => q.v.source !== 'laugh');
   }
 
-  /** Mimic's microphone is listening (a laugh would be in the word). */
+  /** Protect the recording even while the browser is opening the microphone. */
   get micBusy(): boolean {
-    return this.micRecording;
+    return this.micOpening || this.micRecording;
   }
 
   /** The channel the sky's bells ring on: Spark's own sound, kept by the studio (like painting's). */
@@ -1744,6 +1780,7 @@ class Studio {
 
   // ── Mimic's microphone ────────────────────────────────────────────────────
 
+  private micOpening = false;
   private micRecording = false;
   private micIdle: ReturnType<typeof setTimeout> | null = null;
 
@@ -1776,7 +1813,8 @@ class Studio {
   }
 
   async startVoiceRecording(): Promise<boolean> {
-    if (!this.micAvailable() || !this.ctx || getState().resting) return false;
+    if (!this.micAvailable() || !this.ctx || getState().resting || this.micBusy) return false;
+    this.micOpening = true;
     try {
       if (this.micIdle) clearTimeout(this.micIdle);
       this.mic ??= new MicCapture(this.ctx);
@@ -1788,6 +1826,8 @@ class Studio {
     } catch {
       this.micRecording = false;
       return false;
+    } finally {
+      this.micOpening = false;
     }
   }
 

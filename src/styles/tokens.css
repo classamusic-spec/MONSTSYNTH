@@ -28,9 +28,9 @@
   --moon: #ffe08a;
 
   /* Surfaces */
-  --panel: rgba(17, 19, 64, 0.8);
-  --panel-2: rgba(35, 40, 118, 0.72);
-  --panel-3: rgba(52, 58, 150, 0.55);
+  --panel: rgba(16, 15, 54, 0.93);
+  --panel-2: rgba(41, 39, 95, 0.92);
+  --panel-3: rgba(75, 70, 143, 0.72);
   --edge: rgba(150, 162, 255, 0.2);
   --edge-strong: rgba(176, 186, 255, 0.5);
   --shadow: 0 10px 26px rgba(3, 4, 30, 0.45);
@@ -38,8 +38,8 @@
   /* Ink */
   --ink: #ffffff;
   --ink-2: #d4d7ff;
-  --ink-3: #959be0;
-  --ink-dim: #6b71bf;
+  --ink-3: #babce9;
+  --ink-dim: #999dd9;
 
   /* Monsters (identity colours from the character art) */
   --bloop: #2eb8ff;

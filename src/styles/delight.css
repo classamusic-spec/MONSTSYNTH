@@ -7,48 +7,12 @@
    A giggling monster squeezes its eyes into happy ^ ^ (never the sleeping ‿),
    blushes and grins for as long as it giggles and laughs. */
 
-.monster-svg .m-eye-happy {
-  transition: opacity 120ms ease-out;
-}
-
-.monster-svg .m-cheek {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition:
-    opacity 160ms ease-out,
-    transform 240ms var(--ease-pop),
-    fill 160ms ease-out;
-}
-
-.pod[data-tickle] .monster-svg .m-lid {
-  animation: none;
-  transform: scaleY(1);
-}
-
-.pod[data-tickle] .monster-svg .m-eye-happy {
-  opacity: 1;
-}
-
-.pod[data-tickle] .monster-svg .m-eye-ring {
+.pod[data-tickle] .monster-svg .portrait-idle {
   opacity: 0;
 }
 
-.pod[data-tickle] .monster-svg .m-cheek {
-  opacity: 0.95;
-  fill: #ff5c8d;
-  transform: scale(1.45);
-}
-
-.pod[data-tickle='2'] .monster-svg .m-cheek {
-  transform: scale(1.65);
-}
-
-.pod[data-tickle] .monster-svg .m-mouth-open {
+.pod[data-tickle] .monster-svg .portrait-happy {
   opacity: 1;
-}
-
-.pod[data-tickle] .monster-svg .m-mouth-closed {
-  opacity: 0;
 }
 
 /* Shades would hide the happy eyes: they hop up onto the forehead. */
@@ -75,8 +39,8 @@
 
 /* ── The musical sky ────────────────────────────────────────────────────────
    Only the bare stage hears the sky (pods, badges, the + seat and the toys
-   are above it). Inside a pod, only the drawn monster catches a touch over the
-   moon; its empty sky is the moon's (the rest of the column is still the pod's). */
+   are above it). The padding above a pod is open sky. Keep transparent
+   portrait pixels from stealing taps meant for the moon. */
 
 .stage-sky {
   position: absolute;
@@ -85,15 +49,17 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+.stage .pod,
 .pod .monster-wrap {
   pointer-events: none;
 }
 
-.pod .monster-wrap .m-body {
-  pointer-events: visiblePainted;
+.stage .pod > .pod-hit,
+.stage .pod > .loop-badge {
+  pointer-events: auto;
 }
 
-/* The moon: above the pods' empty sky, below any monster drawn over it. */
+/* The moon's touch circle sits above the monster column. */
 .stage-scene > .stage-moon {
   z-index: 1;
   overflow: visible;

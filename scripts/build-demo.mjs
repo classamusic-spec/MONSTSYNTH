@@ -1,6 +1,6 @@
 // Build the embeddable single-file web demo: one HTML fragment with all CSS, JS
 // and fonts inlined (no <html>/<head>/<body>; the host adds the document shell).
-// Usage: node scripts/build-demo.mjs [outFile]
+// Usage: node scripts/build-demo.mjs [outFile] [--standalone]
 import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -22,5 +22,11 @@ const html = `<title>Monster Synth</title>
 <script type="module">${script}</script>
 `;
 mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, html);
+const standalone = `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+${html.replace('<div id="root">', '</head><body><div id="root">')}</body></html>
+`;
+writeFileSync(out, process.argv.includes('--standalone') ? standalone : html);
 console.log(`demo written: ${out} (${(html.length / 1024).toFixed(0)} KB)`);

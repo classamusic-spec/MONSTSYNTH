@@ -26,7 +26,7 @@ import { twinkle } from '../monsters/shapes';
 /** Extra stars where the sky is open (tablets: the band above the monsters). [left %, top %, size] */
 const SKY_STARS: [number, number, number][] = [
   [55, 5.5, 1],
-  [64.5, 10.5, 0.8],
+  [64.5, 6, 0.8],
   [73, 4, 0.9],
 ];
 

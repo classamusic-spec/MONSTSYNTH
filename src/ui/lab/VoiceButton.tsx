@@ -71,7 +71,7 @@ export function VoiceButton({ track }: { track: Track }) {
       className="voice-btn"
       data-recording={recording}
       data-locked={!allowed}
-      aria-label={allowed ? 'Hold and say something. Mimic will copy it.' : 'Mimic’s ears are off. A grown-up can turn them on.'}
+      aria-label={allowed ? 'Hold & talk. Mimic will copy you.' : 'Mimic’s ears are off. A grown-up can turn them on.'}
       onPointerDown={(e) => {
         e.preventDefault();
         void start();

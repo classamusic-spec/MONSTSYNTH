@@ -170,6 +170,8 @@ const waitSince = async (page, ms) => {
   check('block 1: Bloop, Grumble and Spark (no block here) stay still', inBlock(id.bloop, 0.5, 7.5) + inBlock(id.grumble, 0, 16) + inBlock(id.spark, 0, 16) === 0);
   check('block 2: Bloop’s row head sings when its block comes', inBlock(id.bloop, 8.5, 15.5) >= 4, `${inBlock(id.bloop, 8.5, 15.5)} animations`);
   check('block 2: Boom (no block 2) is quiet again', inBlock(id.boom, 8.5, 15.5) === 0);
+  const singing = (row) => a.filter((x) => x.row === row && x.cls === 'portrait-sing' && x.props.includes('opacity')).length;
+  check('Boom and Bloop switch to their singing portraits only on their own notes', singing(id.boom) >= 2 && singing(id.bloop) >= 2 && !singing(id.grumble) && !singing(id.spark));
   const bodies = a.filter((x) => x.row === id.boom && headMove(x));
   check('the head itself moves (its body squashes), not only its eyes', bodies.length >= 2 && bodies.every((x) => x.props.includes('transform') || x.props.includes('scale')), `${bodies.length} (${bodies.filter((x) => !x.body).length} on the lite path)`);
   await shot(page, 'curtain-1-singing-ipad');
@@ -204,6 +206,11 @@ const waitSince = async (page, ms) => {
   }, id);
   await page.waitForTimeout(1200);
   const sleepy = (await anims(page)).filter((x) => x.row === id.spark).length;
+  const sleepPose = await page.locator('.block-row[data-monster="spark"]').evaluate((row) =>
+    +getComputedStyle(row.querySelector('.portrait-sleep')).opacity === 1 &&
+    +getComputedStyle(row.querySelector('.portrait-idle')).opacity === 0 &&
+    +getComputedStyle(row.querySelector('.portrait-sing')).opacity === 0);
+  check('a sleeping row shows the sleep portrait alone', sleepPose);
   await resetLogs(page);
   await page.evaluate((id) => {
     const p = window.__monster.getState().project;
@@ -266,7 +273,7 @@ for (const viewport of [
   check(`${tag}: a sleeping monster just watches`, a.filter((x) => x.id.startsWith('curtain') && x.row === id.grumble).length === 0);
   check(`${tag}: the hop and the bow move the whole head (composited), not parts inside it`, [...hops, ...bows].every((x) => x.cls.includes('monster-svg') && x.props.every((p) => ['translate', 'scale'].includes(p))));
   const lite = await page.evaluate(() => window.__liteAtFinale);
-  check(`${tag}: eyes close for the bow (unless a slow machine keeps to the composited bow)`, lite === true || a.filter((x) => x.id === 'curtain-lids' && x.row === id.bloop).length > 0, lite ? 'lite path' : '');
+  check(`${tag}: eyes close for the bow (unless a slow machine keeps to the composited bow)`, lite === true || a.filter((x) => x.id === 'curtain-lids' && x.row === id.bloop && x.cls === 'portrait-sleep' && x.props.includes('opacity')).length > 0, lite ? 'lite path' : '');
   const claps = await page.evaluate(() => document.getAnimations().filter((x) => x.id === 'curtain-clap').map((x) => x.effect.getTiming().fill));
   check(`${tag}: the hands stay together after the last clap (no snapping open as they fade)`, claps.length === 3 && claps.every((f) => f === 'forwards'), claps.join(' '));
   check(`${tag}: stars rain for the song`, (await page.locator('.finale .confetti').count()) > 0);
@@ -349,8 +356,14 @@ for (const viewport of [
     // That song ends too; this time a touch elsewhere sends "again" away, and the touch still does its job.
     check('the replayed song ends with its own curtain call', await waitFinale(page));
     await page.waitForFunction(() => !!document.querySelector('.curtain-again'), null, { timeout: 6000 });
-    const cell = await rect(page, `.block[data-row="${id.bloop}"][data-col="0"]`);
-    await page.mouse.click(cell.l + cell.w / 2, cell.t + cell.h / 2);
+    // The last clap still owns the centre of this full-width, one-block song.
+    const block = `.block[data-row="${id.bloop}"][data-col="0"]`;
+    const cell = await rect(page, block);
+    const x = cell.l + cell.w / 4;
+    const y = cell.t + cell.h / 2;
+    const clear = await page.evaluate(({ x, y, block }) => !!document.elementFromPoint(x, y)?.closest(block), { x, y, block });
+    check('the first block is still tappable beside the clapping hands', clear);
+    await page.mouse.click(x, y);
     await page.waitForTimeout(400);
     check('a touch elsewhere sends “again” away, and still does its own job (the block pops)', (await page.locator('.curtain-again').count()) === 0 && !(await S(page)).project.arrangement.rows[id.bloop][0]);
     // (The hands finish fading half a second after "again" appears.)

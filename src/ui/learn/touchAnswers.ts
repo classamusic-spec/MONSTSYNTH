@@ -1,3 +1,4 @@
+import { showPose } from '../monsters/react';
 import { glow } from '../common/glow';
 import { isReducedMotion } from '../hooks/useCaps';
 
@@ -8,49 +9,26 @@ import { isReducedMotion } from '../hooks/useCaps';
 // state), so they compose with the teacher's own singing and the word's CSS.
 // Reduced motion: a soft glow instead of any movement (the happy eyes only fade).
 
-const SVG = 'http://www.w3.org/2000/svg';
 const GIGGLE_MS = 440;
+const giggles = new WeakMap<SVGSVGElement, Animation>();
 
-/**
- * Happy ^ ^ eyes for a moment: a lid-coloured cover with a smiling arc over
- * each eye, drawn on top so the singing face underneath (eyes wide on every
- * note) never shows through. Never closed ‿ eyes: those mean "asleep".
- */
+// The WebGL teacher and the fallback portrait follow the same expression.
+// A rapid second tap restarts it, so only the latest animation can end it.
 function happyEyes(svg: SVGSVGElement, reduced: boolean) {
-  svg.querySelectorAll<SVGGElement>('.m-eye').forEach((eye) => {
-    // A new tap starts afresh: never a pile of faces.
-    eye.querySelectorAll<SVGGElement>(':scope > .m-giggle-eye').forEach((old) => {
-      old.getAnimations().forEach((a) => a.cancel());
-      old.remove();
-    });
-    const ball = eye.querySelector<SVGCircleElement>(':scope > circle');
-    const lid = eye.querySelector<SVGElement>('.m-lid');
-    if (!ball || !lid) return;
-    const cx = Number(ball.getAttribute('cx'));
-    const cy = Number(ball.getAttribute('cy'));
-    const r = Number(ball.getAttribute('r'));
-    const g = document.createElementNS(SVG, 'g');
-    g.setAttribute('class', 'm-giggle-eye');
-    const cover = document.createElementNS(SVG, 'circle');
-    cover.setAttribute('cx', String(cx));
-    cover.setAttribute('cy', String(cy));
-    cover.setAttribute('r', String(r + 0.6));
-    cover.setAttribute('fill', lid.getAttribute('fill') ?? '#fff');
-    const arc = document.createElementNS(SVG, 'path');
-    arc.setAttribute('d', `M${cx - r * 0.6},${cy + r * 0.26} Q${cx},${cy - r * 0.66} ${cx + r * 0.6},${cy + r * 0.26}`);
-    arc.setAttribute('fill', 'none');
-    arc.setAttribute('stroke', '#1a1440');
-    arc.setAttribute('stroke-width', String(Math.max(3.2, r * 0.22)));
-    arc.setAttribute('stroke-linecap', 'round');
-    g.append(cover, arc);
-    eye.append(g);
-    const a = g.animate([{ opacity: 0 }, { opacity: 1, offset: reduced ? 0.2 : 0.1 }, { opacity: 1, offset: 0.72 }, { opacity: 0 }], {
-      duration: GIGGLE_MS,
-      easing: 'ease-out',
-      id: 'teacher-giggle',
-    });
-    a.onfinish = a.oncancel = () => g.remove();
-  });
+  const giggle = showPose(
+    svg,
+    'happy',
+    [{ opacity: 0 }, { opacity: 1, offset: reduced ? 0.2 : 0.1 }, { opacity: 1, offset: 0.72 }, { opacity: 0 }],
+    { duration: GIGGLE_MS, easing: 'ease-out', id: 'teacher-giggle' },
+  );
+  if (!giggle) return;
+  svg.dataset.giggling = 'true';
+  giggles.set(svg, giggle);
+  giggle.onfinish = giggle.oncancel = () => {
+    if (giggles.get(svg) !== giggle) return;
+    giggles.delete(svg);
+    delete svg.dataset.giggling;
+  };
 }
 
 export function teacherGiggle(el: HTMLElement | null) {

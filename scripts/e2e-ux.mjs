@@ -39,9 +39,16 @@ function hookAnimations() {
   };
 }
 
-async function openApp({ viewport = { width: 1024, height: 768 }, reducedMotion = 'no-preference', wake = true } = {}) {
+async function openApp({ viewport = { width: 1024, height: 768 }, reducedMotion = 'no-preference', wake = true, checkPoses = false } = {}) {
   const ctx = await browser.newContext({ viewport, reducedMotion });
   await ctx.addInitScript(hookAnimations);
+  // The CSS blink belongs to the baked poses. Live rigs blink in their shader.
+  if (checkPoses) await ctx.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...options) {
+      return kind === 'webgl2' ? null : original.call(this, kind, ...options);
+    };
+  });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -51,6 +58,8 @@ async function openApp({ viewport = { width: 1024, height: 768 }, reducedMotion 
     await page.mouse.click(viewport.width / 2, viewport.height / 2);
     await page.waitForTimeout(500);
   }
+  // A singing pose suppresses the idle blink until its hello ends.
+  if (checkPoses) await page.waitForFunction(() => !document.querySelector('.stage [data-expression]'));
   return { ctx, page };
 }
 
@@ -539,13 +548,13 @@ for (const viewport of [
 
 // ── 7. Reduced motion: glows instead of jumps, no blinking, no ghosts ──────
 {
-  const full = await openApp();
-  const blinkingFull = await full.page.evaluate(() => document.getAnimations().filter((a) => a.animationName === 'blink' && a.playState === 'running').length);
+  const full = await openApp({ checkPoses: true });
+  const blinkingFull = await full.page.evaluate(() => document.getAnimations().filter((a) => a.animationName === 'portrait-blink' && a.playState === 'running').length);
   await full.ctx.close();
-  const { ctx, page } = await openApp({ reducedMotion: 'reduce' });
+  const { ctx, page } = await openApp({ reducedMotion: 'reduce', checkPoses: true });
   const wakeAnims = await page.evaluate(() => window.__anims.filter((a) => a.id.startsWith('hello') || a.id.startsWith('cheer')));
   check('waking with reduced motion: glows, no bounce', wakeAnims.length > 0 && wakeAnims.every((a) => a.id === 'cheer-glow'));
-  const blinking = await page.evaluate(() => document.getAnimations().filter((a) => a.animationName === 'blink' && a.playState === 'running').length);
+  const blinking = await page.evaluate(() => document.getAnimations().filter((a) => a.animationName === 'portrait-blink' && a.playState === 'running').length);
   check('no blinking with reduced motion', blinkingFull > 0 && blinking === 0, `${blinkingFull} → ${blinking}`);
   await page.evaluate(async () => {
     const M = window.__monster;

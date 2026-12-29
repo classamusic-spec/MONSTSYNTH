@@ -1,10 +1,12 @@
 import { ensureRows, fillRow, rowIsEmpty } from '../magic/arrange';
+import { wandPattern } from '../magic/grooves';
 import { insertRecordedNote, setNoteDuration, type InsertOptions } from '../magic/recorder';
+import { audibleTracks } from '../magic/sequence';
 import { isTidy, moveCell, snapNotes, writeCell, type CellWrite } from '../magic/steps';
 import { newId } from './ids';
-import { FX_STEPS, nextFxLevel, nextPreset } from './monsters';
-import { activeClip, createClip, createTrack } from './project';
-import type { Clip, FxKind, MonsterKind, NoteEvent, Project, ScaleId, Stroke, Track } from './types';
+import { FX_STEPS, MONSTERS, nextFxLevel, nextPreset } from './monsters';
+import { activeClip, createClip, createTrack, DEFAULT_LOOP_BEATS, trackHasLoop } from './project';
+import type { AgeMode, Clip, FxKind, MonsterKind, NoteEvent, Project, ScaleId, Stroke, Track } from './types';
 import { PAINT_ROW } from './types';
 
 // Pure, immutable project edits. The store wraps each one in an undoable commit.
@@ -120,6 +122,33 @@ export const moveCellEdit = (p: Project, trackId: string, col: number, from: num
 
 /** Replace a loop's notes (a wand groove or tune). */
 export const replaceLoopNotes = (p: Project, trackId: string, notes: NoteEvent[]) => editActiveClip(p, trackId, (c) => ({ ...c, notes }));
+
+/**
+ * Back the player with drums and bass. Keep the spotlight instrument free,
+ * leave existing loops alone, and respect the player's mute and solo choices.
+ * The song's seed picks a matching pair from Beat Hop's eight-beat patterns.
+ */
+export function addJam(p: Project, leadId: string, mode: AgeMode): Project {
+  let next = p;
+  for (const t of audibleTracks(p)) {
+    if (t.id === leadId || trackHasLoop(t) || (t.monster !== 'boom' && t.monster !== 'grumble')) continue;
+    next = editActiveClip(next, t.id, (clip) => {
+      // Older projects may have shorter or longer loops. Each repeat needs
+      // fresh note IDs so a grid edit changes only the touched occurrence.
+      const notes: NoteEvent[] = [];
+      const cap = MONSTERS[t.monster].maxClipNotes;
+      for (let offset = 0; offset < clip.lengthBeats && notes.length < cap; offset += DEFAULT_LOOP_BEATS) {
+        const part = wandPattern(t.monster, mode, p.art.seed, { beatsPerBar: p.beatsPerBar });
+        for (const n of part) {
+          if (offset + n.beat >= clip.lengthBeats || notes.length >= cap) break;
+          notes.push({ ...n, beat: offset + n.beat });
+        }
+      }
+      return { ...clip, notes };
+    });
+  }
+  return next;
+}
 
 /** The magnet: pull every note of a monster's loop exactly onto `grid`. The same project when already tidy. */
 export function tidyLoop(p: Project, trackId: string, grid: number): Project {

@@ -118,11 +118,20 @@ async function spriteCheck(page, label, tall) {
     if (!a) return null;
     a.pause();
     const dur = a.effect.getComputedTiming().duration;
-    // The drawn monster (not its invisible echoes, sparkles or open mouth).
-    const shapes = [...pod.querySelectorAll('.squish .monster-svg :is(path, ellipse, circle, rect)')].filter(
-      (e) => !e.closest('[class*="m-echo"], .m-sparkles, defs, .m-mouth-open') && e.getBoundingClientRect().height > 0,
-    );
-    const artTop = Math.min(...shapes.map((e) => e.getBoundingClientRect().top));
+    // Read the top painted pixel of the singer's actual pose, excluding
+    // transparent margins, the shadow and the delayed echo copies.
+    const singer = pod.querySelector('.squish .portrait-sing');
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 200;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(singer, 0, 0, 200, 200);
+    const pixels = ctx.getImageData(0, 0, 200, 200).data;
+    const first = pixels.findIndex((v, i) => i % 4 === 3 && v >= 128);
+    if (first < 0) throw new Error('The singing pose is transparent');
+    const top = Math.floor(first / 800);
+    const bounds = singer.getBoundingClientRect();
+    const hat = pod.querySelector('.squish .m-hat')?.getBoundingClientRect();
+    const artTop = Math.min(bounds.top + bounds.height * top / 200, hat?.top ?? Infinity);
     const at = (t) => {
       a.currentTime = t;
       const b = sp.getBoundingClientRect();

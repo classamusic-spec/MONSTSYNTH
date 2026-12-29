@@ -1,5 +1,5 @@
 import type { StudioEvent } from '../../studio/visualBus';
-import { MAX_NOTE_SPRITES } from './react';
+import { clearPose, MAX_NOTE_SPRITES, showPose } from './react';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tickle time, as the child sees it (the studio decides when: src/studio/tickle.ts).
@@ -115,23 +115,13 @@ function bubble(root: HTMLElement) {
   a.onfinish = a.oncancel = () => b.remove();
 }
 
-/** Stop the eye and mouth reactions of notes still playing, so the happy face shows at once. */
-function settleFace(root: HTMLElement) {
-  root.querySelectorAll('.squish .m-lid, .squish .m-mouth-open, .squish .m-mouth-closed').forEach((el) => {
-    // Only the notes' own animations: the CSS blink is the stylesheet's to stop.
-    for (const a of (el as HTMLElement).getAnimations?.() ?? []) if (!(a instanceof CSSAnimation) && !(a instanceof CSSTransition)) a.cancel();
-  });
-}
-
-/** Eyes open again with a quick happy blink. */
+/** A quick double blink after a laugh, shared by all six portraits. */
 function happyBlink(root: HTMLElement) {
-  const lidRest = root.dataset.monster === 'grumble' ? 0.42 : 0;
-  root.querySelectorAll('.squish .m-lid').forEach((lid) =>
-    anim(lid, [{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)', offset: 0.3 }, { transform: 'scaleY(1)', offset: 0.55 }, { transform: `scaleY(${lidRest})` }], {
-      duration: 460,
-      easing: 'ease-out',
-      id: 'tickle-blink',
-    }),
+  showPose(
+    root,
+    'sleep',
+    [{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }],
+    { duration: 460, easing: 'ease-out', id: 'tickle-blink' },
   );
 }
 
@@ -140,7 +130,7 @@ export function showTickle(root: HTMLElement, e: TickleEvent, look: TickleLook) 
   switch (e.phase) {
     case 'giggly':
       root.dataset.tickle = String(e.level);
-      settleFace(root);
+      clearPose(root);
       if (look.reduced) glow(root);
       else jiggle(root, 1);
       break;

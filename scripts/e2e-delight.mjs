@@ -144,9 +144,15 @@ async function axeLab(page, label) {
   const face = await page.evaluate(() => {
     const pod = document.querySelector('.pod[data-monster="boom"]');
     const op = (sel) => Math.max(...[...pod.querySelectorAll(sel)].map((el) => +getComputedStyle(el).opacity));
-    return { happy: op('.m-eye-happy'), cheek: op('.m-cheek'), grin: op('.m-mouth-open'), lid: getComputedStyle(pod.querySelector('.m-lid')).transform };
+    const happy = pod.querySelector('.portrait-happy');
+    return {
+      happy: op('.portrait-happy'),
+      others: op('.portrait-idle, .portrait-sing, .portrait-sleep'),
+      pose: happy.getAttribute('href').endsWith('boom-happy.webp'),
+      visible: happy.getBoundingClientRect().height > 0,
+    };
   });
-  check('…happy ^ ^ eyes, rosy cheeks and a grin (never the sleeping face)', face.happy > 0.9 && face.cheek > 0.9 && face.grin > 0.9, JSON.stringify(face));
+  check('…happy ^ ^ eyes, rosy cheeks and a grin (never the sleeping face)', face.happy > 0.9 && face.others < 0.1 && face.pose && face.visible, JSON.stringify(face));
   await shot(page, 'tickle-giggly-ipad');
   const tapped = (await notes(page, t0)).filter((n) => n.trackId === boom && n.source === 'live').length;
   check('every poke still plays its note', tapped === 7, `${tapped} notes for 7 pokes`);
@@ -165,7 +171,7 @@ async function axeLab(page, label) {
   check('the laugh steps down: snappy drum, bongos tuned lower, tiny cymbal', laughNotes.length >= 4 && laughNotes[0].step === 1 && laughNotes.at(-1).step === 2);
   check('…and the studio counts one laugh', (await dbg(page)).laughs === 1);
   await page.waitForTimeout(350);
-  check('the face goes back with a happy blink', (await tickleAttr(page, 'boom')) === null && (await anims(page, 'tickle-blink', t0)).length >= 1 && (await events(page, t0)).some((e) => e.phase === 'calm'));
+  check('the face goes back with a happy blink', (await tickleAttr(page, 'boom')) === null && (await anims(page, 'tickle-blink', t0)).some((x) => x.cls === 'portrait-sleep' && x.props.includes('opacity')) && (await events(page, t0)).some((e) => e.phase === 'calm'));
   // Level 2: tickled again soon after the laugh.
   const t2 = await mark(page);
   await poke(page, 'boom', 5, 100);
@@ -477,19 +483,20 @@ for (const [w, h, name] of [
   const beside = await page.evaluate(() => {
     const hit = document.querySelector('.stage-moon .moon-hit').getBoundingClientRect();
     const x = hit.left - 6;
-    const y = hit.top + hit.height / 2;
+    // In portrait the moon centre sits just above the playable columns.
+    // Tap the adjoining pad, inside its top edge and still outside the disc.
+    const column = document.querySelector('.pod-hit').getBoundingClientRect();
+    const y = Math.max(hit.top + hit.height / 2, column.top + 2);
     const el = document.elementFromPoint(x, y);
     const pod = el?.closest?.('.pod');
     return { x, y, track: pod?.dataset.track ?? null, monster: pod?.dataset.monster ?? null, r: hit.width / 2 };
   });
-  if (beside.track) {
-    await page.waitForTimeout(400);
-    t0 = await mark(page);
-    await page.mouse.click(beside.x, beside.y);
-    await page.waitForTimeout(80);
-    const played = (await notes(page, t0)).filter((n) => n.trackId === beside.track && n.source === 'live').length;
-    check(`${name}: right beside the moon, ${beside.monster} keeps its touch (moon circle ${Math.round(beside.r)} px)`, played === 1 && (tall || beside.r <= 24), `${played} notes`);
-  }
+  await page.waitForTimeout(400);
+  t0 = await mark(page);
+  await page.mouse.click(beside.x, beside.y);
+  await page.waitForTimeout(80);
+  const played = (await notes(page, t0)).filter((n) => n.trackId === beside.track && n.source === 'live').length;
+  check(`${name}: right beside the moon, ${beside.monster} keeps its touch (moon circle ${Math.round(beside.r)} px)`, !!beside.track && played === 1 && (tall || beside.r <= 24), `${played} notes`);
   await page.waitForTimeout(600);
   before = await snapshot(page);
   // The bare sky.
@@ -731,6 +738,9 @@ for (const [w, h, name] of [
   await page.locator('.tool-costume:visible').first().click();
   await page.waitForTimeout(120);
   check('reduced motion: a costume change glows (no smoke, hop or drop)', (await anims(page, 'poof-glow', t0)).length === 1 && (await anims(page, 'poof-smoke', t0)).length === 0 && (await anims(page, 'poof-hop', t0)).length === 0);
+  // The costume plays a three-note preview. Its last note can otherwise
+  // arrive during the moon check, making the two-bell count depend on CPU load.
+  await page.waitForFunction((start) => window.__notes.filter((n) => n.source === 'loop' && n.t >= start).length >= 3, t0, { timeout: 1500 });
   const pts = await skyPoints(page);
   t0 = await mark(page);
   await page.mouse.click(pts[0].x, pts[0].y);
@@ -740,7 +750,8 @@ for (const [w, h, name] of [
   t0 = await mark(page);
   await page.mouse.click(moon.x, moon.y);
   await page.waitForTimeout(80);
-  check('reduced motion: the moon rings and glows, without the boing or the wink', (await notes(page, t0)).length === 2 && (await anims(page, 'moon-glow', t0)).length === 1 && (await anims(page, 'moon-boing', t0)).length === 0 && (await anims(page, 'moon-wink', t0)).length === 0);
+  const bells = await notes(page, t0);
+  check('reduced motion: the moon rings and glows, without the boing or the wink', bells.length === 2 && bells.every((n) => n.source === 'sky') && (await anims(page, 'moon-glow', t0)).length === 1 && (await anims(page, 'moon-boing', t0)).length === 0 && (await anims(page, 'moon-wink', t0)).length === 0);
   await ctx.close();
 }
 

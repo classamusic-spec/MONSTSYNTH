@@ -1,3 +1,4 @@
+import { LiveBand } from '../monsters/LiveBand';
 import { useEffect, useRef } from 'react';
 import { audibleTracks } from '../../magic/sequence';
 import { ALL_MONSTERS, surfaceSize } from '../../model/monsters';
@@ -8,8 +9,11 @@ import { studio } from '../../studio/studio';
 import { onFrame } from '../../studio/visualBus';
 import { isReducedMotion } from '../hooks/useCaps';
 import { Icon } from '../icons/Icon';
+import { JamButton } from './JamButton';
+import { LevelDisplay } from './LevelDisplay';
+import { TransportRail } from '../shell/TransportRail';
 import { MonsterPod } from './MonsterPod';
-import { PlaySurface } from './PlaySurface';
+import { KEY_ROW, PlaySurface } from './PlaySurface';
 import { PodTools } from './PodTools';
 import { StageScene } from './StageScene';
 import { StageSky } from './StageSky';
@@ -19,8 +23,6 @@ import { useLookAt } from './useLookAt';
 // THE MONSTER LAB — every monster on stage at once (tap one to put it on the
 // keys), and eight big keys for the monster in the spotlight. The keys flip
 // over into Beat Hop, a grid of stepping stones for the same loop.
-
-const KEY_ROW = ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k'];
 
 /** The stage feels the pulse: a soft light on every beat, the moon glows on each bar,
  *  and every monster whose loop you can hear bobs along (not one asleep or left out
@@ -67,7 +69,7 @@ export function LabScreen() {
 
   // Computer keyboards (Chromebooks, desktops): A–K play, 1–6 pick a monster.
   useEffect(() => {
-    const held = new Map<string, number>();
+    const held = new Map<string, { id: number; button?: HTMLButtonElement }>();
     const down = (e: KeyboardEvent) => {
       const s = getState();
       if (e.metaKey || e.ctrlKey || e.altKey || s.overlay || !s.awake || s.resting) return;
@@ -87,7 +89,11 @@ export function LabScreen() {
         e.preventDefault();
         if (e.repeat || held.has(key)) return;
         const id = studio.press(track.id, idx, { vel: 0.85 }, { at: e.timeStamp });
-        if (id >= 0) held.set(key, id);
+        if (id >= 0) {
+          const button = stageRef.current?.parentElement?.querySelectorAll<HTMLButtonElement>('.keys .key')[idx];
+          if (button) button.dataset.keyboard = 'true';
+          held.set(key, { id, button });
+        }
         return;
       }
       const n = Number(key);
@@ -104,15 +110,19 @@ export function LabScreen() {
     };
     const up = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
-      const id = held.get(key);
-      if (id !== undefined) {
-        studio.release(id, e.timeStamp);
+      const note = held.get(key);
+      if (note) {
+        studio.release(note.id, e.timeStamp);
+        if (note.button) delete note.button.dataset.keyboard;
         held.delete(key);
       }
     };
     // Keys still down when the window loses focus never send keyup: let them go.
     const releaseHeld = () => {
-      held.forEach((id) => studio.release(id));
+      held.forEach(({ id, button }) => {
+        studio.release(id);
+        if (button) delete button.dataset.keyboard;
+      });
       held.clear();
     };
     window.addEventListener('keydown', down);
@@ -130,14 +140,21 @@ export function LabScreen() {
     <section className="lab" data-view={face} aria-label="Monster Lab">
       <div className="stage" ref={stageRef}>
         <StageScene />
+        <LiveBand />
         <StageSky stageRef={stageRef} />
         {tracks.map((t) => (
           <MonsterPod key={t.id} track={t} selected={t.id === selected.id} />
         ))}
-        <PodTools track={selected} className="pod-tools stage-tools" />
+        <div className="console">
+          <PodTools track={selected} className="pod-tools stage-tools" />
+          <LevelDisplay />
+          <JamButton />
+          <TransportRail />
+        </div>
         {/* With every friend on stage there is no one left to add: no "+", the seat shows the friends (the tray still sends one home). */}
         <button className="add-seat" data-full={full} aria-label={full ? 'Monster friends' : 'Add Monster'} onClick={() => setOverlay('tray')}>
           <Icon name={full ? 'friends' : 'plus'} />
+          <span>{full ? 'Friends' : 'Add'}</span>
         </button>
       </div>
       {face === 'grid' ? <StepGrid key={selected.id} track={selected} /> : <PlaySurface track={selected} />}

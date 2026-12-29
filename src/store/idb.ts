@@ -8,7 +8,16 @@ const DB_VERSION = 1;
 const STORES: StoreName[] = ['projects', 'samples', 'kv'];
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
+// A full device can still read the previous save after a write fails. Until
+// the next successful write, the in-memory change wins for this session.
 const memory = new Map<string, unknown>();
+const DELETED = Symbol('deleted');
+let storageFailed = false;
+
+/** A partial view of saved songs is unsafe for deleting unreferenced audio. */
+export function storageReliable(): boolean {
+  return !storageFailed;
+}
 
 function openDb(): Promise<IDBDatabase | null> {
   if (dbPromise) return dbPromise;
@@ -45,22 +54,31 @@ function run<T>(store: StoreName, mode: IDBTransactionMode, op: (s: IDBObjectSto
         tx.onerror = () => reject(tx.error);
         tx.onabort = () => reject(tx.error);
       }),
-  );
+  ).catch((err) => {
+    storageFailed = true;
+    throw err;
+  });
 }
 
 const memKey = (store: StoreName, key: string) => `${store}:${key}`;
 
 export async function idbGet<T>(store: StoreName, key: string): Promise<T | undefined> {
+  const k = memKey(store, key);
+  if (memory.has(k)) {
+    const value = memory.get(k);
+    return value === DELETED ? undefined : (value as T);
+  }
   try {
     return await run<T | undefined>(store, 'readonly', (s) => s.get(key));
   } catch {
-    return memory.get(memKey(store, key)) as T | undefined;
+    return undefined;
   }
 }
 
 export async function idbPut(store: StoreName, key: string, value: unknown): Promise<void> {
   try {
     await run(store, 'readwrite', (s) => s.put(value, key));
+    memory.delete(memKey(store, key));
   } catch {
     memory.set(memKey(store, key), value);
   }
@@ -69,19 +87,28 @@ export async function idbPut(store: StoreName, key: string, value: unknown): Pro
 export async function idbDelete(store: StoreName, key: string): Promise<void> {
   try {
     await run(store, 'readwrite', (s) => s.delete(key));
-  } catch {
     memory.delete(memKey(store, key));
+  } catch {
+    memory.set(memKey(store, key), DELETED);
   }
 }
 
 export async function idbKeys(store: StoreName): Promise<string[]> {
+  const keys = new Set<string>();
   try {
-    const keys = await run<IDBValidKey[]>(store, 'readonly', (s) => s.getAllKeys());
-    return keys.map(String);
+    const saved = await run<IDBValidKey[]>(store, 'readonly', (s) => s.getAllKeys());
+    for (const key of saved) keys.add(String(key));
   } catch {
-    const prefix = `${store}:`;
-    return [...memory.keys()].filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length));
+    // Storage unavailable. The session's songs are still on the shelf.
   }
+  const prefix = `${store}:`;
+  for (const [k, value] of memory) {
+    if (!k.startsWith(prefix)) continue;
+    const key = k.slice(prefix.length);
+    if (value === DELETED) keys.delete(key);
+    else keys.add(key);
+  }
+  return [...keys];
 }
 
 /** Ask the browser not to evict the kids' songs under storage pressure. */

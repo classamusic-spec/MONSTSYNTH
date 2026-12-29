@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { setOverlay } from '../../store/actions';
 import { getState, labFace, useApp } from '../../store/store';
 import { studio } from '../../studio/studio';
@@ -19,12 +19,12 @@ import { Finale } from './Finale';
 import { NavDock } from './NavDock';
 import { ParentGate } from './ParentGate';
 import { RestTime } from './RestTime';
-import { RotateHint } from './RotateHint';
-import { Sky } from './Sky';
+import { World } from './World';
 import { TransportRail } from './TransportRail';
 import { WakeOverlay } from './WakeOverlay';
 
 export function AppShell() {
+  const [place, setPlace] = useState(0);
   const screen = useApp((s) => s.screen);
   const mode = useApp((s) => s.settings.ageMode);
   const contrast = useApp((s) => s.settings.highContrast);
@@ -76,29 +76,30 @@ export function AppShell() {
       data-contrast={contrast ? 'high' : 'normal'}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <Sky />
-      <NavDock />
-      <main className="screen" aria-live="off">
-        {screen === 'lab' && <LabScreen />}
-        {screen === 'blocks' && <BlocksScreen />}
-        {screen === 'paint' && <PaintScreen />}
-        {screen === 'songs' && <SongsScreen />}
-        {screen === 'learn' && <LearnScreen />}
-      </main>
-      {screen !== 'songs' && screen !== 'learn' && <TransportRail />}
-      <BubbleLayer />
-      <Cheer />
-      <Coach />
-      <FirstBeatGuide />
-      <FirstBeatOffer />
-      <Finale />
-      {overlay === 'tray' && <MonsterTray />}
-      {overlay === 'magic' && <MagicPanel />}
-      <RestTime />
-      <ParentGate />
-      {overlay === 'parent' && <ParentSpace />}
+      <World place={place} />
+      <div className="workspace" inert={!awake}>
+        <NavDock place={place} onChange={setPlace} />
+        <main className="screen" aria-live="off">
+          {screen === 'lab' && <LabScreen />}
+          {screen === 'blocks' && <BlocksScreen />}
+          {screen === 'paint' && <PaintScreen />}
+          {screen === 'songs' && <SongsScreen />}
+          {screen === 'learn' && <LearnScreen />}
+        </main>
+        {(screen === 'blocks' || screen === 'paint') && <TransportRail />}
+        <BubbleLayer />
+        <Cheer />
+        <Coach />
+        <FirstBeatGuide />
+        <FirstBeatOffer />
+        <Finale />
+        {overlay === 'tray' && <MonsterTray />}
+        {overlay === 'magic' && <MagicPanel />}
+        <RestTime />
+        <ParentGate />
+        {overlay === 'parent' && <ParentSpace />}
+      </div>
       <WakeOverlay />
-      <RotateHint />
     </div>
   );
 }

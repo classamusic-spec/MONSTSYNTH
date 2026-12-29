@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "node scripts/e2e.mjs && node scripts/e2e-more.mjs && node scripts/e2e-edge.mjs && node scripts/e2e-learn.mjs && node scripts/e2e-beat.mjs && node scripts/e2e-steps.mjs && node scripts/e2e-visual.mjs && node scripts/e2e-ux.mjs && node scripts/e2e-guide.mjs && node scripts/e2e-delight.mjs && node scripts/e2e-curtain.mjs && node scripts/e2e-join.mjs",
+    "e2e": "node scripts/e2e.mjs && node scripts/e2e-more.mjs && node scripts/e2e-edge.mjs && node scripts/e2e-learn.mjs && node scripts/e2e-beat.mjs && node scripts/e2e-steps.mjs && node scripts/e2e-visual.mjs && node scripts/e2e-ux.mjs && node scripts/e2e-guide.mjs && node scripts/e2e-delight.mjs && node scripts/e2e-curtain.mjs && node scripts/e2e-join.mjs && node scripts/e2e-jam.mjs && node scripts/e2e-places.mjs && node scripts/e2e-world.mjs",
     "check": "tsc --noEmit && vitest run",
     "build:demo": "node scripts/build-demo.mjs"
   },
@@ -19,13 +19,16 @@
     "@fontsource-variable/fredoka": "^5.3.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "three": "^0.188.0",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
     "@types/node": "^22.20.4",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.1.1",
+    "axe-core": "^4.14.1",
     "playwright": "1.56.1",
     "typescript": "^5.9.3",
     "vite": "^8.3.1",

@@ -31,13 +31,15 @@ export function PodTools({ track, className = 'pod-tools', lead, tail, data }: P
       {lead}
       <button
         className="tool-btn tool-costume"
-        aria-label={`Change ${info.name}'s sound. Now: ${preset.name}`}
+        aria-label={`${info.name} ${preset.name}. Change sound`}
         onClick={() => {
           commit((p) => cyclePreset(p, track.id));
           setTimeout(() => studio.preview(track.id), 30);
         }}
       >
         <Icon name="hat" />
+        <span className="patch-name"><small>{info.name}</small> {preset.name}</span>
+        <Icon name="again" className="patch-cycle" />
       </button>
       {caps.fx.map((fx) => {
         const level = fxStepIndex(track.fx[fx]);
@@ -55,6 +57,7 @@ export function PodTools({ track, className = 'pod-tools', lead, tail, data }: P
             }}
           >
             <FxBuddy kind={fx} />
+            <span className="effect-name">{FX_BUDDIES[fx].name}</span>
             <span className="pips" aria-hidden>
               <i data-on={level >= 1} />
               <i data-on={level >= 2} />

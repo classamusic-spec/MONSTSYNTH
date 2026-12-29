@@ -17,7 +17,7 @@ import {
   saveProjectNow,
   saveSettings,
 } from './persistence';
-import { idbDelete, idbKeys, requestPersistentStorage } from './idb';
+import { idbDelete, idbKeys, requestPersistentStorage, storageReliable } from './idb';
 import { canGrid, commit, getState, setProject, setState, type LabView, type Overlay, type PaintTool, type Screen } from './store';
 import type { PaintBrush } from '../model/types';
 
@@ -56,6 +56,7 @@ async function doBoot(): Promise<void> {
  */
 async function collectOrphanSamples() {
   try {
+    if (!storageReliable()) return;
     // List first: a recording saved while this runs is never touched.
     const stored = await sampleIds();
     const used = new Set<string>(samplesSavedThisSession());
@@ -68,6 +69,9 @@ async function collectOrphanSamples() {
     }
     const s = getState();
     [s.project, ...s.past.map((h) => h.project), ...s.future].forEach(addRefs);
+    // A failed read or a save held only in memory can hide a reference on
+    // disk. Retry housekeeping on a later launch with working storage.
+    if (!storageReliable()) return;
     for (const id of stored) if (!used.has(id)) await deleteSample(id);
   } catch {
     /* housekeeping only */

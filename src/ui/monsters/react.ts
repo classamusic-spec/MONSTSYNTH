@@ -22,11 +22,8 @@ function anim(el: Element | null, frames: Keyframe[], opts: KeyframeAnimationOpt
 }
 
 // ── Frame budget ─────────────────────────────────────────────────────────────
-// Animating parts inside the SVG (lids, antennae, mouths) repaints on the main
-// thread. Fast devices don't notice; slow tablets drop frames. A tiny sampler
-// watches frame times and switches to a lite mode (one compositor-friendly
-// bounce of the whole monster per note, no note sprites) while frames are slow,
-// and back again once they recover.
+// Slow devices keep the pose change and a single bounce of the whole monster.
+// Resume sprites, echoes and ripples when the frame budget recovers.
 
 let slowness = 0; // smoothed share of frames over budget, 0..1
 let lite = false;
@@ -56,11 +53,55 @@ export function liteVisuals(): boolean {
   return lite;
 }
 
+// A long note must not reappear after a shorter one. Pair each expression
+// with the inverse opacity on the idle image, so the limbs never double up.
+const poses = new WeakMap<Element, [Animation, Animation]>();
+
+export function clearPose(root: Element) {
+  const host = root.querySelector('.portrait-poses');
+  if (!host) return;
+  poses.get(host)?.forEach((a) => a.cancel());
+  poses.delete(host);
+  host.removeAttribute('data-expression');
+}
+
+export function showPose(
+  root: Element,
+  pose: 'sing' | 'sleep' | 'happy',
+  frames: { opacity: number; offset?: number }[],
+  timing: KeyframeAnimationOptions & { id: string },
+) {
+  const host = root.querySelector('.portrait-poses');
+  const idle = host?.querySelector('.portrait-idle');
+  const face = host?.querySelector(`.portrait-${pose}`);
+  if (!host || !face?.animate || !idle) return;
+  clearPose(root);
+  const rest = idle.animate(frames.map((f) => ({ ...f, opacity: 1 - f.opacity })), { ...timing, id: timing.id + '-idle' });
+  const expression = face.animate(frames, timing);
+  host.setAttribute('data-expression', pose);
+  poses.set(host, [rest, expression]);
+  const finish = () => {
+    if (poses.get(host)?.[1] !== expression) return;
+    poses.delete(host);
+    host.removeAttribute('data-expression');
+  };
+  expression.addEventListener('finish', finish, { once: true });
+  expression.addEventListener('cancel', finish, { once: true });
+  return expression;
+}
+
 export function reactToNote(root: HTMLElement, v: NoteVisual, o: ReactOptions) {
   const svg = root.querySelector('.monster-svg');
   if (!svg) return;
+  if (root.dataset.tickle === undefined && !svg.hasAttribute('data-giggling') && !svg.closest('[data-sleeping="true"]')) {
+    showPose(svg, 'sing', [{ opacity: 1 }, { opacity: 0 }], {
+      easing: 'steps(1, end)',
+      duration: Math.min(1650, Math.max(235, v.dur * 1000 + 100)),
+      id: 'portrait-sing',
+    });
+  }
   if (liteVisuals()) {
-    // One transform on an HTML box: composited, no SVG repaint.
+    // One composited move for the entire monster.
     const box = root.querySelector('.squish') ?? root.querySelector('.monster-wrap') ?? root;
     const s = (o.reduced ? 0.02 : 0.06) * (0.6 + v.vel * 0.4);
     anim(box, [{ scale: '1 1' }, { scale: `${1 + s} ${1 - s}` }, { scale: '1 1' }], { duration: 180, easing: 'ease-out' });
@@ -80,8 +121,6 @@ export function reactToNote(root: HTMLElement, v: NoteVisual, o: ReactOptions) {
         { transform: `scale(${1 - s * 0.3},${1 + s * 0.35})`, offset: 0.6 },
         { transform: 'scale(1,1)' },
       ], { duration: 240, easing: 'ease-out' });
-      const foot = svg.querySelectorAll(v.step % 2 === 0 ? '.m-foot-l' : '.m-foot-r');
-      foot.forEach((f) => anim(f, [{ transform: 'translateY(0)' }, { transform: `translateY(${-8 * a}px)` }, { transform: 'translateY(0)' }], { duration: 200 }));
       break;
     }
     case 'grumble': {
@@ -112,11 +151,6 @@ export function reactToNote(root: HTMLElement, v: NoteVisual, o: ReactOptions) {
         { transform: `rotate(${v.step % 2 ? r : -r}deg) scale(${1 + 0.1 * a})`, offset: 0.3 },
         { transform: 'rotate(0) scale(1)' },
       ], { duration: 260, easing: EASE });
-      anim(svg.querySelector('.m-sparkles'), [
-        { opacity: 0, transform: 'scale(.6) rotate(0)' },
-        { opacity: 1, transform: `scale(1.1) rotate(${20 * a}deg)`, offset: 0.3 },
-        { opacity: 0, transform: `scale(1.3) rotate(${35 * a}deg)` },
-      ], { duration: 520, easing: 'ease-out' });
       break;
     }
     case 'puff': {
@@ -135,41 +169,6 @@ export function reactToNote(root: HTMLElement, v: NoteVisual, o: ReactOptions) {
       ], { duration: 260, easing: EASE });
       break;
     }
-  }
-
-  // Mouth opens for as long as the note sounds (at least a moment).
-  const mouthMs = Math.min(1600, Math.max(180, v.dur * 1000 + 80));
-  const open = svg.querySelector('.m-mouth-open');
-  const closed = svg.querySelector('.m-mouth-closed');
-  // Tickle time (src/ui/monsters/tickle.ts): a giggling monster keeps its ^ ^ eyes
-  // and its grin; each note just bounces the grin.
-  if (root.dataset.tickle !== undefined) {
-    anim(open, [{ opacity: 1, transform: 'scaleY(1)' }, { opacity: 1, transform: `scaleY(${1.18 + t * 0.2})`, offset: 0.3 }, { opacity: 1, transform: 'scaleY(1)' }], { duration: 220, easing: 'ease-out' });
-  } else {
-    anim(open, [
-      { opacity: 0, transform: 'scaleY(.5)' },
-      { opacity: 1, transform: `scaleY(${1 + t * 0.25})`, offset: 0.12 },
-      { opacity: 1, transform: `scaleY(${1 + t * 0.25})`, offset: 0.85 },
-      { opacity: 0, transform: 'scaleY(.6)' },
-    ], { duration: mouthMs, easing: 'ease-out' });
-    anim(closed, [{ opacity: 0 }, { opacity: 0, offset: 0.85 }, { opacity: 1 }], { duration: mouthMs });
-
-    // Eyes widen with every note (lids lift), then settle back.
-    const lidRest = o.monster === 'grumble' ? 0.42 : 0;
-    svg.querySelectorAll('.m-lid').forEach((lid) =>
-      anim(lid, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(0)', offset: 0.7 }, { transform: `scaleY(${lidRest})` }], { duration: 420 }),
-    );
-  }
-
-  if (!o.reduced) {
-    svg.querySelectorAll('.m-antenna').forEach((ant, i) =>
-      anim(ant, [
-        { transform: 'rotate(0)' },
-        { transform: `rotate(${i ? 14 : -14}deg)`, offset: 0.25 },
-        { transform: `rotate(${i ? -6 : 6}deg)`, offset: 0.6 },
-        { transform: 'rotate(0)' },
-      ], { duration: 460, easing: 'ease-out' }),
-    );
   }
 
   // Echo: ghost copies light up in time with the delay repeats.

@@ -64,6 +64,16 @@ function pulse(surface: HTMLElement, beat: number) {
   if (bar) surface.querySelector('.keys')?.animate([{ translate: '0 0' }, { translate: '0 -2px' }, { translate: '0 0' }], { duration: 200, easing: 'ease-out' });
 }
 
+export const KEY_ROW = ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k'];
+
+// Touching the middle plays the patch as designed. Follow a held finger
+// from low and mellow at the foot to bright at the top of each key.
+function keyTone(rect: DOMRect | null, y: number) {
+  if (!rect?.height) return 0;
+  const value = 1 - 2 * (y - rect.top) / rect.height;
+  return Math.sign(value) * Math.min(1, Math.max(0, Math.abs(value) - .15) / .85);
+}
+
 interface Finger {
   key: number;
   liveId: number;
@@ -118,7 +128,7 @@ export function PlaySurface({ track }: { track: Track }) {
     rect.current = keysRef.current?.getBoundingClientRect() ?? null;
     const k = keyAt(e.clientX);
     // The touch's own timestamp: recording measures from when the finger landed.
-    const liveId = studio.press(track.id, k, { vel: velocity(e), size: getSize(track.id) }, { at: e.timeStamp });
+    const liveId = studio.press(track.id, k, { vel: velocity(e), tone: keyTone(rect.current, e.clientY), size: getSize(track.id) }, { at: e.timeStamp });
     fingers.current.set(e.pointerId, { key: k, liveId });
     setDown(k, 1, e);
   };
@@ -127,11 +137,15 @@ export function PlaySurface({ track }: { track: Track }) {
     const f = fingers.current.get(e.pointerId);
     if (!f) return;
     const k = keyAt(e.clientX);
-    if (k === f.key) return;
+    const tone = keyTone(rect.current, e.clientY);
+    if (k === f.key) {
+      studio.move(f.liveId, { tone });
+      return;
+    }
     // Glissando: every key the finger slides onto plays.
     studio.release(f.liveId, e.timeStamp);
     setDown(f.key, -1);
-    const liveId = studio.press(track.id, k, { vel: velocity(e) * 0.92, size: getSize(track.id) }, { at: e.timeStamp });
+    const liveId = studio.press(track.id, k, { vel: velocity(e) * 0.92, tone, size: getSize(track.id) }, { at: e.timeStamp });
     fingers.current.set(e.pointerId, { key: k, liveId });
     setDown(k, 1, e);
   };
@@ -203,6 +217,7 @@ export function PlaySurface({ track }: { track: Track }) {
             type="button"
             className="key"
             data-down="false"
+            aria-keyshortcuts={KEY_ROW[i].toUpperCase()}
             style={{ ['--k' as string]: `var(--key-${drums ? DRUM_COLORS[i] : i})` }}
             aria-label={drums ? DRUM_PADS[i].name : recorded ? `${info.name} note ${i + 1}` : labels[i]}
             // Keys take no pointer events (the container plays fingers); a click here comes

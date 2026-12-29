@@ -507,10 +507,16 @@ async function playThrough(page, wrong = () => false, between = async () => {}) 
   );
   const face = await page.evaluate(() => {
     const t = document.querySelector('.lesson-teacher');
-    const lids = [...t.querySelectorAll('.m-lid')].flatMap((l) => l.getAnimations().map((a) => a.id));
-    return { eyes: t.querySelectorAll('.m-eye').length, happy: t.querySelectorAll('.m-eye > .m-giggle-eye').length, lidGiggles: lids.filter((id) => id === 'teacher-giggle').length };
+    const happy = t.querySelector('.portrait-happy');
+    const svg = t.querySelector('.monster-svg');
+    return {
+      giggling: svg.dataset.giggling,
+      happy: +getComputedStyle(happy).opacity,
+      others: Math.max(...[...t.querySelectorAll('.portrait-idle,.portrait-sing,.portrait-sleep')].map((e) => +getComputedStyle(e).opacity)),
+      pose: happy.getAttribute('href').endsWith(svg.dataset.kind + '-happy.webp'),
+    };
   });
-  check('…with happy ^ ^ eyes over its own (never sleepy, half-closed lids)', face.eyes > 0 && face.happy === face.eyes && face.lidGiggles === 0, JSON.stringify(face));
+  check('…the teacher grins with happy ^ ^ eyes instead of sleeping', face.giggling === 'true' && face.happy > .9 && face.others < .1 && face.pose, JSON.stringify(face));
   check('…and it is not a try: the same key and word are still next', (await nextKey(page)) === need && (await nextWord()) === word0 && (await phase(page)) === 'play');
   await shot(page, 'join-learn-teacher');
 
@@ -526,13 +532,18 @@ async function playThrough(page, wrong = () => false, between = async () => {}) 
   check('eight quick taps on the teacher sing at most once per 0.3 s', burst >= 1 && burst <= Math.floor(span / 300) + 1, `${burst} notes in ${span} ms`);
   const pile = await page.evaluate(() => {
     const t = document.querySelector('.lesson-teacher');
-    return { eyes: t.querySelectorAll('.m-eye').length, faces: t.querySelectorAll('.m-giggle-eye').length, giggles: document.getAnimations().filter((a) => a.id === 'teacher-giggle').length };
+    return { faces: t.querySelectorAll('[data-giggling] .portrait-happy').length, giggles: document.getAnimations().filter((a) => a.id === 'teacher-giggle').length };
   });
-  check('…and the giggles never pile up (one happy face per eye at most)', pile.faces <= pile.eyes && pile.giggles <= pile.eyes, JSON.stringify(pile));
+  check('…and the giggles never pile up (one active happy portrait)', pile.faces === 1 && pile.giggles === 1, JSON.stringify(pile));
 
   // Keyboard and switch users: the teacher is a button.
   await page.waitForTimeout(350);
   await page.evaluate(() => (window.__notes = []));
+  const calmTeacher = await page.waitForFunction(() => {
+    const svg = document.querySelector('.lesson-teacher .monster-svg');
+    return svg && !svg.hasAttribute('data-giggling') && +getComputedStyle(svg.querySelector('.portrait-happy')).opacity === 0;
+  }, null, { timeout: 650 }).then(() => true, () => false);
+  check('the teacher returns to its resting expression after the giggle', calmTeacher);
   await page.locator('.lesson-teacher').focus();
   await page.keyboard.press('Enter');
   await page.waitForTimeout(120);

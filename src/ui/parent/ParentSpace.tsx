@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { micSupported } from '../../audio/mic';
 import type { MotionPreference, NoteNameStyle, ProjectMeta } from '../../model/types';
 import { deleteEverything, deleteSong, duplicateSong, openSong, renameSong, setOverlay, startFirstBeat, updateSettings } from '../../store/actions';
@@ -8,6 +8,7 @@ import { getState, useApp } from '../../store/store';
 import { exportSongWav, safeFileName, saveFile } from '../../studio/export';
 import { studio } from '../../studio/studio';
 import { Icon } from '../icons/Icon';
+import { MonsterArt } from '../monsters/MonsterArt';
 import { IS_DEMO } from '../../env';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -28,15 +29,23 @@ function SongRow({ meta, current }: { meta: ProjectMeta; current: boolean }) {
   const [name, setName] = useState(meta.name);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [feedback, setFeedback] = useState('');
   useEffect(() => setName(meta.name), [meta.name]);
 
   const exportWav = async () => {
+    setFeedback('');
     setBusy('Making the audio file…');
     try {
       const p = current ? getState().project : await loadProject(meta.id);
-      if (!p) return;
+      if (!p) {
+        setFeedback('This song could not be opened. Try again.');
+        return;
+      }
       const blob = await exportSongWav(p);
-      await saveFile(blob, `${safeFileName(p.name)}.wav`);
+      const action = await saveFile(blob, `${safeFileName(p.name)}.wav`);
+      setFeedback(action === 'shared' ? 'Audio shared.' : 'WAV download started.');
+    } catch {
+      setFeedback('This device could not save the audio. Try again.');
     } finally {
       setBusy(null);
     }
@@ -60,7 +69,7 @@ function SongRow({ meta, current }: { meta: ProjectMeta; current: boolean }) {
         <span className="ps-meta">
           {current ? 'Open now · ' : ''}Changed {formatDate(meta.modifiedAt)} · {meta.filled.length} loop{meta.filled.length === 1 ? '' : 's'}
         </span>
-        {busy && <span className="ps-meta">{busy}</span>}
+        {(busy || feedback) && <span className="ps-meta" role="status">{busy || feedback}</span>}
       </div>
       <div className="ps-song-actions">
         {!current && (
@@ -96,12 +105,22 @@ function SongRow({ meta, current }: { meta: ProjectMeta; current: boolean }) {
 }
 
 export function ParentSpace() {
+  const scrim = useRef<HTMLDialogElement>(null);
   const settings = useApp((s) => s.settings);
   const songs = useApp((s) => s.songs);
   const currentId = useApp((s) => s.project.id);
   const [micMsg, setMicMsg] = useState<string | null>(null);
   const [storage, setStorage] = useState<{ used: string; persisted: boolean } | null>(null);
   const [wipe, setWipe] = useState(false);
+  const [askingMic, setAskingMic] = useState(false);
+
+  // A native modal keeps Tab and switch access away from the instruments
+  // behind the panel and returns focus to the opener on exit.
+  useLayoutEffect(() => {
+    const dialog = scrim.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -128,7 +147,9 @@ export function ParentSpace() {
       return;
     }
     setMicMsg('Your browser will now ask for permission…');
+    setAskingMic(true);
     const ok = await studio.requestMic();
+    setAskingMic(false);
     if (ok) {
       updateSettings({ micAllowed: true });
       setMicMsg('Microphone is on. Recordings stay on this device.');
@@ -139,22 +160,43 @@ export function ParentSpace() {
   };
 
   const close = () => setOverlay(null);
+  const jump = (id: string) => {
+    const dialog = scrim.current;
+    const title = dialog?.querySelector<HTMLElement>(`#${id}`);
+    const header = dialog?.querySelector('.ps-head');
+    if (!dialog || !title || !header) return;
+    // Measure the real sticky header, including enlarged text on small screens.
+    const offset = header.getBoundingClientRect().height + 32;
+    dialog.scrollTop += title.getBoundingClientRect().top - offset;
+    title.focus({ preventScroll: true });
+  };
 
   return (
-    <div className="ps-scrim" role="dialog" aria-modal="true" aria-labelledby="ps-title">
+    <dialog ref={scrim} className="ps-scrim" aria-labelledby="ps-title" onCancel={close}>
       <div className="ps">
         <header className="ps-head">
-          <div>
-            <h1 id="ps-title">Parent Space</h1>
-            <p className="ps-sub">Settings for grown-ups. Your child’s creative space stays uncluttered.</p>
-          </div>
+          <h1 id="ps-title"><Icon name="grownup" /> Parent Space</h1>
+          <select
+            value=""
+            aria-label="Jump to a Parent Space section"
+            onChange={(e) => jump(e.target.value)}
+          >
+            <option value="" disabled>Jump to…</option>
+            <option value="ps-mode">Age mode</option>
+            <option value="ps-sound">Sound</option>
+            <option value="ps-mic">Microphone</option>
+            <option value="ps-access">Accessibility</option>
+            <option value="ps-time">Play time</option>
+            <option value="ps-songs">Songs</option>
+            <option value="ps-privacy">Privacy</option>
+          </select>
           <button className="btn-primary" onClick={close}>
             Back to the monsters
           </button>
         </header>
 
         <section className="ps-section" aria-labelledby="ps-mode">
-          <h2 id="ps-mode">Who is playing?</h2>
+          <h2 id="ps-mode" tabIndex={-1}><Icon name="friends" /> Who is playing?</h2>
           <div className="ps-choices" role="radiogroup" aria-labelledby="ps-mode">
             {(
               [
@@ -164,6 +206,7 @@ export function ParentSpace() {
             ).map(([value, title, desc]) => (
               <label key={value} className="ps-choice" data-checked={settings.ageMode === value}>
                 <input type="radio" name="age-mode" value={value} checked={settings.ageMode === value} onChange={() => updateSettings({ ageMode: value })} />
+                <MonsterArt kind={value === 'little' ? 'bloop' : 'boom'} />
                 <span className="ps-choice-title">{title}</span>
                 <span className="ps-choice-desc">{desc}</span>
               </label>
@@ -172,7 +215,7 @@ export function ParentSpace() {
         </section>
 
         <section className="ps-section" aria-labelledby="ps-sound">
-          <h2 id="ps-sound">Sound</h2>
+          <h2 id="ps-sound" tabIndex={-1}><Icon name="speaker" /> Sound</h2>
           <div className="ps-field">
             <label htmlFor="ps-volume">Volume</label>
             <input
@@ -198,8 +241,7 @@ export function ParentSpace() {
             <output htmlFor="ps-ceiling">{Math.round(settings.volumeCeiling * 100)}%</output>
           </div>
           <p className="ps-note">
-            Sound always passes through a limiter so it never jumps or clips. The ceiling caps loudness no matter what your child does in the
-            app; the device’s own volume still applies. Headphones for young children should be volume-limited too.
+            The ceiling limits the app’s output. Device and headphone volume controls still apply.
           </p>
           <button className="btn-secondary" onClick={() => getState().project.tracks[0] && studio.hit(getState().project.tracks[0].id, 4, {}, { record: false })}>
             <Icon name="speaker" /> Test sound
@@ -207,14 +249,14 @@ export function ParentSpace() {
         </section>
 
         <section className="ps-section" aria-labelledby="ps-mic">
-          <h2 id="ps-mic">Microphone (Mimic)</h2>
+          <h2 id="ps-mic" tabIndex={-1}><Icon name="mic" /> Microphone (Mimic)</h2>
           <label className="ps-toggle">
-            <input type="checkbox" checked={settings.micAllowed} onChange={(e) => void toggleMic(e.target.checked)} />
+            <input type="checkbox" disabled={askingMic} checked={settings.micAllowed} onChange={(e) => void toggleMic(e.target.checked)} />
             <span>Let Mimic record short sounds with the microphone</span>
           </label>
           <p className="ps-note">
-            Mimic records up to 3 seconds only while your child holds its pink button. Silence is trimmed, then the sound is stored on this
-            device only — never uploaded. Turning this off keeps existing recordings but stops new ones.
+            Holding Mimic’s pink button records up to 3 seconds. Sounds stay on this device.
+            Switching the microphone off keeps existing recordings and stops new ones.
           </p>
           {micMsg && (
             <p className="ps-status" role="status">
@@ -224,7 +266,7 @@ export function ParentSpace() {
         </section>
 
         <section className="ps-section" aria-labelledby="ps-access">
-          <h2 id="ps-access">Comfort & accessibility</h2>
+          <h2 id="ps-access" tabIndex={-1}><Icon name="stars" /> Comfort & accessibility</h2>
           <div className="ps-field">
             <label htmlFor="ps-motion">Motion</label>
             <select id="ps-motion" value={settings.motion} onChange={(e) => updateSettings({ motion: e.target.value as MotionPreference })}>
@@ -259,22 +301,20 @@ export function ParentSpace() {
             <Icon name="hand" /> Show the first-beat guide now
           </button>
           <p className="ps-note">
-            “My first beat” is a wordless guide on Boom’s drum stones: a hand points at one stone at a time (big drum on beats 1 and 5,
-            snappy drum on 3 and 7, a tss-tss on every other beat). The beat starts playing at the first tap, so your child hears it
-            grow. It is offered once on the very first visit (when hints are on), and it is always on the Songs shelf and in Learn.
+            “My first beat” teaches drumming one tap at a time. Replay it any time from Songs or Learn.
           </p>
           <p className="ps-note">
-            Key stickers name each note so you can say “play the E!” and find it on a real piano. They follow the song’s mood; do re mi
-            always starts on do. Drums show pictures (and drum words for Monster Makers). The picture on each key also shrinks and climbs as
-            the notes go higher, so names are never needed to play.
+            Key stickers follow the song’s mood. The pictures get smaller and climb as the notes go higher.
+            Drum keys use pictures and, in Monster Maker, drum names.
           </p>
           <p className="ps-note">
-            Keyboard: A–K play the keys, 1–6 choose a monster, Space plays or stops, R records, Ctrl/⌘+Z undoes. Nothing flashes rapidly.
+            On a keyboard, A–K play notes and 1–6 choose a monster. Space starts or stops playback.
+            R records a loop. Undo with Ctrl or ⌘ and Z.
           </p>
         </section>
 
         <section className="ps-section" aria-labelledby="ps-time">
-          <h2 id="ps-time">Play time</h2>
+          <h2 id="ps-time" tabIndex={-1}><Icon name="moon" /> Play time</h2>
           <div className="ps-field">
             <label htmlFor="ps-session">Gentle bedtime for the monsters after</label>
             <select id="ps-session" value={settings.sessionMinutes} onChange={(e) => updateSettings({ sessionMinutes: Number(e.target.value) })}>
@@ -286,13 +326,14 @@ export function ParentSpace() {
             </select>
           </div>
           <p className="ps-note">
-            When the time is up the music stops, the monsters yawn and fall asleep, and everything is already saved. Only a grown-up can
-            continue (hold the two corners again). The timer restarts when you close Parent Space.
+            When time runs out, the music stops and the monsters fall asleep. To start a new session, open Parent Space
+            by holding the two corner symbols together for 3 seconds, then close it.
           </p>
         </section>
 
         <section className="ps-section" aria-labelledby="ps-songs">
-          <h2 id="ps-songs">Songs on this device</h2>
+          <h2 id="ps-songs" tabIndex={-1}><Icon name="note" /> Songs on this device</h2>
+          <p className="ps-note">Tap a title to rename it. Changes save automatically.</p>
           <ul className="ps-songs">
             {songs.map((m) => (
               <SongRow key={m.id} meta={m} current={m.id === currentId} />
@@ -301,7 +342,7 @@ export function ParentSpace() {
         </section>
 
         <section className="ps-section" aria-labelledby="ps-privacy">
-          <h2 id="ps-privacy">Privacy & storage</h2>
+          <h2 id="ps-privacy" tabIndex={-1}><Icon name="lock" /> Privacy & storage</h2>
           <ul className="ps-list">
             <li>No accounts, no advertising, no in-app purchases, no chat, no followers.</li>
             <li>No analytics or tracking. Nothing your child makes leaves this device unless you save or share it here.</li>
@@ -346,6 +387,6 @@ export function ParentSpace() {
           </p>
         </footer>
       </div>
-    </div>
+    </dialog>
   );
 }

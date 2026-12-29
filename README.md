@@ -11,7 +11,17 @@ A tablet-first creative music toy for children aged about 3–10. It is built fr
 | ![Monster Lab on a phone](docs/images/phone-lab.jpg) | ![Monster Lab on a tablet](docs/images/tablet-lab.jpg) |
 | ![Sound Painting](docs/images/phone-paint.jpg) | ![Monster Blocks](docs/images/tablet-blocks.jpg) |
 
-## What's in 0.1
+## Play the new Lab
+
+Tap **Let's play!** to unlock the sound. Choose a performer or use 1–6. Play a chord with A S D F G H J K, or slide up or down a held key to shape the tone. Drag across the row to play a run. The starting tone is recorded with each note. Movement during the note is live.
+
+* **Jam** adds drums and bass from the groove collection to available empty parts, leaving your selected monster free to play. Use Undo to take the backing out in one step.
+* **The planet button** moves the stage between Echo Valley, Bubble Reef and Crystal Canyon. **The speaker** toggles sound within the parent-set ceiling.
+* **The sound panel** cycles the selected monster's patches. The buttons beside it change effects. Tap a loop badge to let a performer sleep.
+* **Learn** has slow replay. **Paint** auditions your brush. **Songs** has shortcuts to new songs, saved work and demos.
+* **Parent Space** opens by holding the corner moon and star together for three seconds. Mouse and keyboard users can activate either corner and answer the multiplication question.
+
+## Features
 
 * **Monster Lab**: every monster on one stage. Touch a monster to play it and put it on the 8 big keys. Squish it: drag up and down for pitch, sideways for Dark ↔ Sparkly, hold for sustain or a roll, shake for wobble, pinch to squish or stretch.
 * **Four core monsters**: Bloop (lead), Boom (drums), Grumble (bass), Spark (bells). **Puff** (pads) and **Mimic** (voice sampler) join through *Add Monster*. There are 25 synthesised sounds, and each one is a monster costume.
@@ -60,16 +70,28 @@ node scripts/e2e-join.mjs           # six friends in Little mode, bye and undo, 
 node scripts/e2e-visual.mjs         # layout and motion at phone, iPad and portrait sizes
 node scripts/touch-check.mjs        # real touch events, first-tap audio unlock, no stuck notes, 4× CPU throttle
 node scripts/audio-levels.mjs       # offline-render every preset, report peak/RMS, worst-case mix
+node scripts/e2e-jam.mjs            # Jam, meter, undo, voice and storage recovery
+node scripts/e2e-places.mjs         # Paint, songs, Blocks, slow playback and settings
+node scripts/e2e-world.mjs          # live WebGL and baked poses, worlds and key expression
+WEBKIT=1 node scripts/e2e-world.mjs # native WebKit with WebGL 2
 node scripts/soak.mjs               # a minute of looping + tapping: bounded voices, flat memory
 node scripts/tour.mjs               # screenshots of every screen at phone / tablet / portrait sizes
 ```
 
 On iPad or Android: open the dev or preview URL in Safari/Chrome, then *Add to Home Screen* to run it full-screen and offline. The first tap wakes the monsters, and that tap is also what browsers require before sound can play.
 
+## Character art and distribution
+
+The splash, Lab and lesson teacher each use one shared canvas when active. The models and shaders are in `src/ui/monsters/sculpt`. DOM controls own the touches. `renderBand.ts` places the models using the same transforms, and drives singing from the studio note bus. If WebGL 2 is unavailable, lost or limited to slow software rendering, the app animates four local poses per character. Shelf art also uses these poses.
+
+After changing the models, run `node scripts/render-portraits.mjs` with the dev server at its default address, followed by `node scripts/icons.mjs`. Inspect the cast with and without acceleration. Keep the generated WebP and icon files under version control for offline use.
+
+For a file that opens directly from disk, run `npm run build:demo -- dist-demo/monster-synth.html --standalone`. The default build:demo command still writes an embeddable fragment. Use an HTTPS or localhost production build for installation, persistent storage and microphone permissions.
+
 ## Architecture in one picture
 
 ```
-src/ui/      Presentation & monster interaction   React, SVG monsters, gestures, WAAPI animation
+src/ui/      Presentation & monster interaction   React, Three.js, SVG, gestures, Web Animations
    │  gestures ↓           ↑ note visuals at the moment they are heard
 src/studio/  Monster Magic runtime                touch → in-scale notes, recording, transport, export
 src/magic/   Monster Magic rules (pure)           scales, quantize, looper rules, sequencing, arrangement
@@ -98,6 +120,6 @@ The layers are separated so that UI experiments never require rewriting the audi
 
 ## Tech
 
-React 19 · TypeScript · Vite · Web Audio API (no audio libraries or samples) · zustand · IndexedDB · vite-plugin-pwa (Workbox) · Fredoka (self-hosted, SIL OFL) · Vitest · Playwright.
+React 19 · TypeScript · Vite · Three.js · Web Audio API (no audio libraries or samples) · zustand · IndexedDB · vite-plugin-pwa (Workbox) · Fredoka (self-hosted, SIL OFL) · Vitest · Playwright.
 
-Targets iPad, Android tablets, Chromebooks and desktop browsers. Phones are supported held sideways.
+Targets iPad, Android tablets, Chromebooks and desktop browsers. Phones use a compact layout in either orientation. Landscape gives more room for drum programming.

@@ -82,13 +82,13 @@ export function MonsterTray() {
                 data-monster={m}
                 data-on={on}
                 aria-pressed={on}
-                aria-label={`${info.name}, ${info.role}. ${on ? (stays ? 'On stage. Tap to hear it.' : 'On stage. Tap to send home.') : 'Tap to invite on stage.'}`}
+                aria-label={`${info.name} ${info.role}. ${on ? (stays ? 'On stage. Tap to hear it.' : 'On stage. Tap to send home.') : 'Tap to invite on stage.'}`}
                 onClick={(e) => toggle(m, e.currentTarget)}
               >
                 <span className="tray-art">
                   <MonsterArt kind={m} className={on ? undefined : 'is-asleep'} />
                 </span>
-                <span className="tray-name">{info.name}</span>
+                <span className="tray-name">{info.name}</span>{' '}
                 <span className="tray-role">{info.role}</span>
                 <span className="tray-badge" aria-hidden>
                   <Icon name={on ? 'check' : 'plus'} />

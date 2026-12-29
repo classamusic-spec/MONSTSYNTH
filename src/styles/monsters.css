@@ -1,45 +1,39 @@
-/* ── Monster life: breathing, blinking, looking, sleeping, singing ─────────── */
-
-.monster-svg .m-pupil {
-  transform: translate(calc(var(--look-x, 0) * 1px), calc(var(--look-y, 0) * 1px));
-  transition: transform 140ms var(--ease-out);
-}
-
-.monster-svg .m-lid {
-  transform: scaleY(var(--lid, 0));
-  animation: blink var(--blink, 5.2s) var(--blink-delay, 0s) infinite;
-}
-
-.monster-svg[data-kind='grumble'] {
-  --lid: 0.42;
-  --blink: 7s;
-}
-.monster-svg[data-kind='spark'] {
-  --blink: 3.4s;
-}
-.monster-svg[data-kind='puff'] {
-  --blink: 6s;
-}
-
-@keyframes blink {
-  0%,
-  93%,
-  100% {
-    transform: scaleY(var(--lid, 0));
-  }
-  96% {
-    transform: scaleY(1);
-  }
-}
-
-.monster-svg .m-mouth-open {
+/* The same sculpt and camera as the live stage, rendered once per pose. */
+.monster-svg :is(.portrait-sing, .portrait-sleep, .portrait-happy) {
   opacity: 0;
-  transform-box: fill-box;
-  transform-origin: 50% 0%;
 }
 
-.monster-svg .m-mouth-closed {
+/* Muting wins immediately, even if a long note was still ringing. */
+:is(.pod[data-sleeping='true'], .block-row[data-sleeping='true']) .monster-svg :is(.portrait-idle, .portrait-sing),
+.monster-svg:is(.is-asleep, [data-sleep='true']) .portrait-idle {
+  opacity: 0 !important;
+}
+
+:is(.pod[data-sleeping='true'], .block-row[data-sleeping='true']) .monster-svg .portrait-sleep,
+.monster-svg:is(.is-asleep, [data-sleep='true']) .portrait-sleep {
   opacity: 1;
+}
+
+/* The baked band blinks in the same rhythm as its 3D counterparts.
+   The live renderer owns its own eyelids. Never blink over a played pose. */
+.monster-svg[data-kind='boom'] { --blink: 4.1s; }
+.monster-svg[data-kind='grumble'] { --blink: 7s; }
+.monster-svg[data-kind='spark'] { --blink: 3.4s; }
+.monster-svg[data-kind='puff'] { --blink: 6s; }
+.monster-svg[data-kind='mimic'] { --blink: 5.8s; }
+
+.app[data-motion='full']
+  :is(.wake:not([data-live]), .stage:not([data-live]) .pod:not([data-tickle], [data-sleeping='true']), .lesson-teacher:not([data-live]))
+  .portrait-poses:not([data-expression]) :is(.portrait-idle, .portrait-sleep) {
+  animation: portrait-blink var(--blink, 5.2s) step-end infinite;
+}
+
+.portrait-idle { --eyes-open: 1; --eyes-closed: 0; }
+.portrait-sleep { --eyes-open: 0; --eyes-closed: 1; }
+
+@keyframes portrait-blink {
+  0%, 98%, 100% { opacity: var(--eyes-open); }
+  96% { opacity: var(--eyes-closed); }
 }
 
 /* Awake monsters breathe; each at its own pace. */
@@ -77,29 +71,6 @@
   50% {
     transform: translateY(-6px);
   }
-}
-
-.monster-svg .m-antenna {
-  animation: sway 3.6s ease-in-out infinite;
-}
-.monster-svg .m-antenna-r {
-  animation-delay: -1.4s;
-}
-
-@keyframes sway {
-  0%,
-  100% {
-    transform: rotate(-3deg);
-  }
-  50% {
-    transform: rotate(3deg);
-  }
-}
-
-.monster-svg .m-sparkles {
-  opacity: 0;
-  transform-box: view-box;
-  transform-origin: 100px 110px;
 }
 
 /* Wiggle buddy: the whole monster turns to jelly. */
@@ -194,13 +165,6 @@
   transform-origin: 50% 100%;
 }
 
-/* Sleeping monsters: eyes shut, slow breath, no blinking. */
-.pod[data-sleeping='true'] .monster-svg .m-lid,
-.monster-svg[data-sleep='true'] .m-lid {
-  animation: none;
-  transform: scaleY(1);
-}
-
 .pod[data-sleeping='true'] .monster-svg .m-body,
 .monster-svg[data-sleep='true'] .m-body {
   animation: breathe 5s ease-in-out infinite;
@@ -208,8 +172,6 @@
 
 /* Reduced motion: keep feedback, drop the bounce. */
 .app[data-motion='reduce'] .monster-svg .m-body,
-.app[data-motion='reduce'] .monster-svg .m-antenna,
-.app[data-motion='reduce'] .sky .twinkle,
 .app[data-motion='reduce'] .zzz {
   animation: none !important;
 }
@@ -218,31 +180,6 @@
   animation: none !important;
 }
 
-/* …and no blinking (eyes rest open, or half open for Grumble), and no echo
-   ghosts flashing after each note. */
-.app[data-motion='reduce'] .monster-svg .m-lid {
-  animation: none !important;
-}
-
 .app[data-motion='reduce'] .monster-svg .m-echoes {
   display: none;
-}
-
-/* Closed eyes: a soft curve drawn over the lid whenever a monster sleeps. */
-.monster-svg .m-lid-line {
-  opacity: 0;
-  transition: opacity 200ms;
-}
-
-.app[data-awake='false'] .monster-svg .m-lid-line,
-.pod[data-sleeping='true'] .monster-svg .m-lid-line,
-.monster-svg.is-asleep .m-lid-line,
-.monster-svg[data-sleep='true'] .m-lid-line,
-.block-row[data-sleeping='true'] .monster-svg .m-lid-line,
-.portrait-monster[data-awake='false'] .monster-svg .m-lid-line {
-  opacity: 0.8;
-}
-
-.app .rotate-hint .monster-svg .m-lid-line {
-  opacity: 0;
 }

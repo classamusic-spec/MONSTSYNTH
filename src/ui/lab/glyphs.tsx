@@ -30,8 +30,10 @@ export function KeyGlyph({ glyph, index, count }: { glyph: KeyGlyph; index: numb
     default:
       shape = (
         <>
-          <circle cx={50} cy={52} r={30} />
-          <circle cx={40} cy={42} r={7} fill="#fff" opacity={0.7} />
+          <circle cx={48} cy={53} r={32} fillOpacity=".28" stroke="white" strokeWidth={5} />
+          <path d="M27 49q3-13 16-16" fill="none" stroke="white" strokeLinecap="round" strokeWidth={8} />
+          <path d="M64 59q-2 8-9 10" fill="none" stroke="white" strokeLinecap="round" strokeWidth={4} />
+          <circle cx={81} cy={18} r={8} />
         </>
       );
   }

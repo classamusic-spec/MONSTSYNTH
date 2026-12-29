@@ -13,7 +13,7 @@ import { liteVisuals, reactToNote, spawnNoteSprite } from '../monsters/react';
 import { chompOnNote, costumePoof } from '../monsters/scenes';
 import { showTickle } from '../monsters/tickle';
 import { Icon } from '../icons/Icon';
-import { isReducedMotion, useCaps } from '../hooks/useCaps';
+import { isReducedMotion } from '../hooks/useCaps';
 import { getSize, onSize, setSize } from './expression';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -62,7 +62,6 @@ function drumPadFor(rel: number): number {
 }
 
 export const MonsterPod = memo(function MonsterPod({ track, selected }: { track: Track; selected: boolean }) {
-  const caps = useCaps();
   const tempo = useApp((s) => s.project.tempo);
   const recording = useApp((s) => s.transport.recording || s.transport.armed);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -94,6 +93,15 @@ export const MonsterPod = memo(function MonsterPod({ track, selected }: { track:
         // Read at note time: switching motion in Parent Space does not re-render pods.
         reactOpts.current.reduced = isReducedMotion();
         reactToNote(rootRef.current, v, reactOpts.current);
+        // A brief pool of light connects each sound to its performer, even
+        // during chords. Reuse the same element for every hit of a fast roll.
+        if (!reactOpts.current.reduced && !liteVisuals()) {
+          const light = rootRef.current.querySelector('.footlight');
+          light?.getAnimations().forEach((glow) => glow.cancel());
+          light?.animate([{ opacity: .92 }, { opacity: 0 }], {
+            duration: Math.min(680, 240 + v.dur * 340), easing: 'ease-out',
+          });
+        }
         // A laugh shows on the face (and in its bubbles), not as notes flying over it.
         if (v.source !== 'laugh') spawnNoteSprite(rootRef.current, v, reactOpts.current.reduced);
         if (chomper.current) chompOnNote(rootRef.current, chomper.current, { reduced: reactOpts.current.reduced, lite: liteVisuals() });
@@ -311,6 +319,7 @@ export const MonsterPod = memo(function MonsterPod({ track, selected }: { track:
       data-monster={track.monster}
       data-selected={selected}
       data-sleeping={track.sleeping}
+      data-loop={hasLoop}
       data-echo={fxLevel('echo')}
       data-gloop={fxLevel('gloop')}
       data-wiggle={fxLevel('wiggle') || undefined}
@@ -333,19 +342,15 @@ export const MonsterPod = memo(function MonsterPod({ track, selected }: { track:
           }
         }}
       >
+        <span className="footlight" aria-hidden />
         <div className="goo" />
         <div className="monster-wrap" ref={wrapRef}>
           <div className="squish" ref={squishRef}>
-            <MonsterArt kind={track.monster} accessory={preset.accessory} echoes={track.fx.echo > 0} />
+            <MonsterArt instrument kind={track.monster} accessory={preset.accessory} echoes={track.fx.echo > 0} />
           </div>
           {track.fx.chomper > 0 && <FxBuddy kind="chomper" className="chomper-buddy" />}
         </div>
-        {caps.showNames && (
-          <span className="pod-name">
-            {info.name}
-            <small>{preset.name}</small>
-          </span>
-        )}
+        <span className="pod-name" aria-hidden>{info.name}</span>
         {track.sleeping && <span className="zzz">z</span>}
         {recording && selected && <span className="rec-dot" />}
       </button>

@@ -1,0 +1,307 @@
+/* Portrait phones. Leave the opening scene, tablet and landscape rails alone. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .app[data-awake='true'] {
+    --phone-header: clamp(45px, 6.7dvh, 62px);
+    --nav-height: calc(var(--phone-header) + clamp(56px, 8.6dvh, 72px));
+    --phone-top: calc(var(--safe-t) + var(--gap));
+    --phone-right: calc(var(--safe-r) + var(--gap) + 39px);
+    --phone-add: clamp(62px, 20vw, 88px);
+    grid-template-rows: var(--nav-height) minmax(0, 1fr);
+  }
+  .app:is([data-screen='blocks'], [data-screen='paint'])[data-awake='true'] {
+    grid-template-rows: var(--nav-height) minmax(0, 1fr) auto;
+  }
+
+  /* One thumb can reach all six places. The second row never competes with
+     the volume button or the grown-up star. */
+  .dock {
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: var(--phone-header) 1fr;
+    justify-items: center;
+    gap: 0;
+    padding: 0;
+  }
+  .dock .logo { display: block; justify-self: center; }
+  .dock .logo-word { height: var(--phone-header); max-width: 29vw; }
+  .dock .world-actions {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: var(--phone-header);
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    margin: 0;
+  }
+  .world-actions button {
+    display: grid;
+    place-items: center;
+    width: clamp(40px, 11vw, 48px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    color: #edf5ff;
+    font-size: 23px;
+  }
+  .world-actions button svg { width: 1em; height: 1em; }
+  .world-actions .change-world { color: #82f4e1; }
+  .dock-group {
+    grid-row: 2;
+    width: 100%;
+    border-radius: 100px;
+    padding: 3px 4px 6px;
+    gap: 1px;
+  }
+  .dock-group .dock-btn {
+    width: auto;
+    flex: 1 1 0;
+    min-width: 0;
+    height: clamp(42px, 6.4dvh, 54px);
+    justify-content: center;
+    gap: 1px;
+    padding: 0;
+    font-size: clamp(11px, 3.2vw, 15px);
+    border-radius: 36px;
+  }
+  .dock-btn .dock-icon { width: auto; height: auto; font-size: 1.84em; }
+  .dock-btn .dock-label { font-size: inherit; }
+  .app .corner-bl { height: 28px; }
+  .app .corner-tr { top: var(--phone-top); width: 41px; }
+  .app .bubble-layer { top: calc(var(--phone-top) + var(--nav-height) + 6px); }
+  .app[data-awake='true'] .vista { background-size: auto 100%; }
+
+  /* Shift band management and voice/quantise to the top, leaving the entire
+     width free for the playing surface. Beats and Lab already flip the keys. */
+  .app .stage .add-seat,
+  .lab .voice-btn,
+  .app .lab .surface-side > .tool-btn:is(.surface-tidy, .grid-add) {
+    position: fixed;
+    z-index: 5;
+    top: calc(var(--phone-top) + var(--phone-header) / 2 - 22px);
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    min-height: 0;
+  }
+  .app .stage .add-seat {
+    right: var(--phone-right);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    width: var(--phone-add);
+    border: 2px dashed #c2fafc;
+    border-radius: 28px;
+  }
+  .stage .add-seat svg { width: 20px; height: 20px; }
+  .app .stage .add-seat[data-full='true'] { border-style: solid; }
+  .app .stage .add-seat[data-full='true'] span { font-size: clamp(10px, 2.9vw, 13px); }
+  .stage .add-seat span { display: block; }
+  .app:has(.voice-btn, .surface-tidy, .grid-add) .dock .logo { visibility: hidden; }
+  .lab .surface > .surface-side { display: contents; }
+  .lab .surface-side > .tool-btn:not(.surface-tidy, .grid-add) { display: none; }
+  .lab .surface-side > :is(.surface-tidy, .grid-add) { right: calc(50% - 22px); }
+  .lab .surface-side > .surface-tidy:has(+ .grid-add) { right: calc(var(--phone-right) + var(--phone-add) + 56px); }
+  .lab .surface-side > .surface-tidy + .grid-add,
+  .lab .surface:has(.voice-btn) .surface-tidy { right: calc(var(--phone-right) + var(--phone-add) + 7px); }
+  .app .grid-add .add-peek { display: none; }
+  .lab .voice-btn {
+    left: calc(var(--safe-l) + var(--gap) + max(90px, 25vw));
+    width: clamp(51px, 17vw, 80px);
+    border-radius: 15px;
+    gap: 0;
+    font-size: clamp(10px, 2.8vw, 12px);
+  }
+  .lab .voice-btn svg { max-height: 22px; }
+  .lab .lock-picture { flex-direction: row; gap: 2px; }
+  .lab .lock-picture .lock-ear, .lab .lock-picture .lock-grownup { width: 48%; }
+  .app:has(.sheet-scrim) :is(.corner, .bubble-layer) { visibility: hidden; }
+  .app .magic-row { grid-template-columns: 1fr; gap: 4px; }
+  .magic-row .magic-label { padding-top: 0; }
+  .magic-row .speed input { min-width: 0; }
+  .magic-row .mood { padding: 7px; }
+  .app .grid-picker { max-width: 97%; gap: 4px; }
+  .grid-picker > button { flex-shrink: 1; min-width: 0; }
+
+  /* A pair of rows for four to six bandmates. For five, centre the last
+     two under the three in the back. */
+  .app .lab {
+    --front: clamp(131px, 18dvh, 160px);
+    --dial: clamp(43px, 11.5vw, 52px);
+    grid-template-rows: minmax(0, 1fr) 30%;
+    gap: 0;
+  }
+  .app .lab[data-view='grid']:has(.step-grid) { grid-template-rows: minmax(0, 1fr) 39%; }
+  .app .lab .stage {
+    --lift: clamp(25px, 4dvh, 35px);
+    --badge: clamp(30px, 4.5dvh, 40px);
+    justify-content: center;
+    padding: 0 1% var(--front);
+    gap: 0 3px;
+  }
+  .stage:has(:nth-child(4 of .pod)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .stage:has(:nth-child(5 of .pod)) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .stage .pod { min-height: 0; flex-direction: column; padding-top: 3px; }
+  .stage:has(:nth-child(5 of .pod)) .pod { grid-column: span 2; }
+  .stage .pod:nth-child(4 of .pod):nth-last-child(2 of .pod) { grid-column: 2 / span 2; }
+  .stage .pod-hit { container-type: size; flex-basis: 0; min-height: 0; }
+  .app .stage .pod .pod-name {
+    display: flex;
+    top: auto;
+    bottom: 6px;
+    padding: 1px 10px;
+    font-size: clamp(11px, 1.8dvh, 15px);
+  }
+  .stage .pod .loop-badge { left: 3%; translate: 0 0; bottom: var(--lift); }
+  .stage .pod .pod-hit::before { width: min(85%, 88cqh); height: min(12%, 22px); }
+  .stage .pod .pod-hit::after {
+    inset-inline: max(0%, calc(50% - 54cqh));
+  }
+  .stage-scene .stage-moon { width: 49px; right: 4px; }
+
+  /* Tone and Jam across the first row. The controls in the second row
+     share a baseline so adding Song never nudges the notes. */
+  .lab .console {
+    display: grid;
+    grid-template: 'tone jam' auto 'meter play' auto / auto minmax(0, 1fr);
+    align-content: space-evenly;
+    gap: 0;
+    padding: 0 clamp(7px, 2.6vw, 14px) 3px;
+  }
+  .console .stage-tools { display: flex; grid-area: tone; gap: clamp(5px, 1.75vw, 10px); }
+  .console .tool-costume { height: var(--dial); padding: 0 7px; }
+  .console .stage-tools .tool-btn { flex: none; }
+  .app[data-mode='little'] .console .patch-name {
+    display: block;
+    max-width: clamp(68px, 21.7vw, 145px);
+    white-space: normal;
+    line-height: 1.04;
+    font-size: clamp(12px, 3.5vw, 16px);
+  }
+  .console .jam-button {
+    position: static;
+    grid-area: jam;
+    justify-self: end;
+    height: var(--dial);
+    min-width: var(--dial);
+    padding: 0 .65em;
+    font-size: clamp(15px, 4.5vw, 21px);
+  }
+  .console .jam-button span { display: inline; }
+  .console .level-display {
+    grid-area: meter;
+    display: flex;
+    max-width: none;
+    width: clamp(65px, 28vw, 145px);
+    gap: .36em;
+    padding-inline: 6px;
+  }
+  .console .level-display svg { display: block; }
+  .lab .console .transport {
+    --play-size: calc(var(--dial) + 3px);
+    --rec-size: var(--dial);
+    --small-btn: var(--dial);
+    grid-area: play;
+    grid-column: 1 / -1;
+    position: static;
+    justify-self: end;
+    width: auto;
+    align-items: flex-end;
+    gap: clamp(8px, 3vw, 18px);
+  }
+  .lab .console .transport-row {
+    align-items: flex-end;
+    gap: inherit;
+  }
+  .console .t-btn .t-face { height: var(--dial); width: var(--dial); }
+  .console .t-play .t-face { height: var(--play-size); width: var(--play-size); }
+  .console .loop-ring { width: calc(100% + 10px); height: calc(100% + 10px); inset: -5px; }
+  .console .t-btn .t-label { display: block; margin-top: 4px; font-size: 12px; }
+  .app[data-mode='maker'] .console .level-display { min-width: 0; width: clamp(60px, 17vw, 100px); font-size: 14px; }
+  .app[data-mode='maker'] .console .level-display svg { display: none; }
+  .app[data-mode='maker'] .console .transport { gap: clamp(5px, 2vw, 13px); }
+  .app[data-mode='maker'] .console .jam-button { padding-inline: .42em; }
+
+  /* A finger plays one eighth of the full keyboard, including the seams. */
+  .app .lab .surface {
+    border-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    padding: 4px 6px 23px;
+  }
+  .lab .keys { gap: clamp(3px, 1vw, 6px); }
+  .lab .keys .key { border-radius: 11px; }
+  .lab .key-name { min-width: 73cqw; height: 73cqw; font-size: 47cqw; padding: 0 .1em; }
+  .lab .pad-name { font-size: min(12px, 30cqw); padding: 0 .22em; }
+  .app .step-grid { --head: clamp(32px, 10vw, 48px); --cg: 2px; --rg: 3px; }
+  .app .step-grid .bead-name { font-size: 11px; }
+
+  .lesson { padding-bottom: 23px; }
+  .lesson .lesson-bar { padding-inline: 0; }
+  .songs .songs-head, .learn .learn-head { padding-inline: 0; }
+  .paint .paint-bar {
+    --brush-size: clamp(34px, 11vw, 46px);
+    flex-direction: column;
+    gap: 9px;
+  }
+  .paint-bar .paint-tools { border: 0; padding-right: 0; width: 95%; gap: 7px; }
+  .paint-bar .paint-tool { flex: 1; flex-direction: row; gap: 5px; }
+  .paint-bar .palette { gap: clamp(6px, 1.8vw, 10px); }
+}
+
+@media (orientation: portrait) and (max-width: 600px) and (max-height: 649px) {
+  .app .lab { --front: 114px; --dial: 41px; }
+  .console .t-btn .t-label { display: none; }
+  .app .lab .stage { --lift: 22px; --badge: 28px; }
+  .app .stage .pod .pod-name { bottom: 4px; padding: 0 6px; font-size: 11px; }
+  .dock-btn .dock-icon { font-size: 21px; }
+  .app .lab[data-view='grid'] .stage { display: flex; }
+  .app .lab[data-view='grid'] .pod:is(:not([data-selected='true']), [data-loop='true']) .pod-name { display: none; }
+  .app .lab[data-view='grid'] .pod .loop-badge { left: 50%; translate: -50% 0; bottom: 1px; }
+  .app .guide-bar { top: calc(var(--phone-top) + var(--nav-height) + 3px); }
+  .app .guide-onward { top: calc(var(--phone-top) + var(--nav-height) + 56px); }
+  .app .bubble { padding: 4px 12px; gap: 5px; }
+  .paint .paint-bar { --brush-size: clamp(34px, 10vw, 42px); gap: 6px; }
+}
+
+@media (orientation: portrait) and (max-width: 355px) {
+  .app[data-mode='maker'] .lab { --dial: 40px; }
+  .app[data-mode='maker'] .console .transport { gap: 5px; }
+  .app[data-mode='maker'] .console .level-display { width: 54px; font-size: 13px; }
+  .app[data-mode='maker'] .console .jam-button { gap: 2px; font-size: 14px; padding-inline: .3em; }
+  .app[data-mode='little'] .console .patch-name { font-size: 11px; }
+  .app .stage .add-seat[data-full='true'] { gap: 1px; }
+  .app .stage .add-seat[data-full='true'] svg { width: 16px; }
+}
+
+/* Very narrow foldable covers and reduced browser heights. */
+@media (orientation: portrait) and (max-width: 319px) {
+  .app[data-awake='true'] { --phone-add: 44px; --phone-right: calc(var(--safe-r) + 39px); }
+  .dock .logo-word { max-width: 27vw; }
+  .world-actions button { width: 36px; }
+  .app .corner { width: 36px; }
+  .app .stage .add-seat span, .console .jam-button svg, .console .level-display { display: none; }
+  .lab .voice-btn { left: calc(var(--safe-l) + 86px); }
+  .app[data-mode] .lab { --dial: 36px; }
+  .app .console .tool-costume { padding-inline: 5px; }
+  .app .console .stage-tools { gap: 4px; }
+  .app .console .jam-button { padding-inline: 7px; }
+  .app .console .transport { justify-self: stretch; justify-content: space-around; }
+  .app .console .t-btn .t-label { font-size: 10px; }
+  .app .workspace > .transport { --play-size: 54px; --rec-size: 46px; --small-btn: 36px; }
+  .app .paint-bar .palette { --brush-size: 30px; gap: 4px; }
+}
+
+@media (orientation: portrait) and (max-width: 600px) and (max-height: 460px) {
+  .app .lab { --front: 104px; grid-template-rows: minmax(0, 1fr) max(96px, 30%); }
+  .app .lab .stage { --badge: 22px; --lift: 18px; }
+  .app .lab .pod .pod-name { bottom: 1px; }
+  .app .lab[data-view='grid']:has(.step-grid) { grid-template-rows: minmax(0, 1fr) 36%; }
+}

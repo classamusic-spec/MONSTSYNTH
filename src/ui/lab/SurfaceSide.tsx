@@ -63,7 +63,7 @@ export function SurfaceSide({ track, face, extra }: { track: Track; face: LabVie
       className="tool-btn surface-flip"
       data-face={face}
       data-invite={invite}
-      aria-label="Beat grid"
+      aria-label={face === 'grid' ? 'Keys' : 'Beats'}
       aria-pressed={face === 'grid'}
       onClick={(e) => {
         setLabView(face === 'grid' ? 'keys' : 'grid');

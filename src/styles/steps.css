@@ -17,13 +17,12 @@
   --cg: clamp(3px, 0.9vmin, 9px);
   --rg: clamp(3px, 0.9vmin, 9px);
   --bar-gap: clamp(4px, 1.4vmin, 14px);
-  --add-h: 0px;
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   display: grid;
-  grid-template-rows: var(--ruler) minmax(0, 1fr) var(--add-h);
+  grid-template-rows: var(--ruler) minmax(0, 1fr);
   row-gap: var(--rg);
   touch-action: none;
   /* The hopper may lean a little out of the ruler; nothing else spills. */
@@ -236,8 +235,12 @@
 }
 
 @container (max-height: 54px) {
+  .stone-socket > .glyph {
+    max-width: 76cqh;
+  }
   .stone-lit > .glyph {
     width: 44%;
+    max-width: 72cqh;
     translate: 0 -14%;
   }
 }
@@ -419,8 +422,7 @@
 }
 
 .grid-add-head {
-  grid-column: 1;
-  width: var(--head);
+  grid-column: 1 / -1;
   border-radius: var(--radius-s);
   border: 2.5px dashed rgba(200, 206, 255, 0.4);
   background: rgba(255, 255, 255, 0.04);
@@ -480,22 +482,21 @@
 
 /* Phones: in Monster Maker's two-wide toy column the '+' is a pill like the
    flip (room for the peek); Little Monsters' single column shows the count. */
-.app[data-mode='maker'] .surface-side > .grid-add-side {
-  grid-column: 1 / -1;
+.app[data-mode='maker'] .surface-side > .grid-add {
   aspect-ratio: auto;
   height: var(--tool);
   border-radius: 999px;
 }
 
-.app[data-mode='little'] .grid-add-side .add-peek {
+.app[data-mode='little'] .grid-add .add-peek {
   display: none;
 }
 
-.grid-add-side .add-count {
+.grid-add .add-count {
   font-size: clamp(13px, 3.6vmin, 17px);
 }
 
-.grid-add-side .add-peek > i {
+.grid-add .add-peek > i {
   width: clamp(16px, 4.6vmin, 20px);
 }
 
@@ -514,29 +515,31 @@
     0 0 8px rgba(255, 224, 138, 0.8);
 }
 
-/* Phones have no room under the heads: the "+" joins the toys' column. Tall
-   screens keep it under the drum pictures. */
-.surface-side > .grid-add-head,
-.step-grid > .grid-add-side {
-  display: none;
-}
-
-@media (max-height: 559px) {
-  .step-grid > .grid-add-head {
-    display: none;
-  }
-}
-
+/* Keep the picker with the other tools. Reserving a full row for it leaves
+   no room for a fifth drum on a landscape tablet. */
 @media (min-height: 560px) {
-  .surface-side > .grid-add-side {
-    display: none;
+  .surface-grid .surface-side > .tool-btn.grid-add {
+    display: grid;
+    width: clamp(52px, 7.6vmin, 64px);
+    min-height: 44px;
+    aspect-ratio: auto;
   }
-  .step-grid[data-add='true'] {
-    --add-h: clamp(40px, 6vmin, 52px);
+  .surface-side .grid-add .add-peek > i { width: clamp(14px, 2.1vmin, 18px); }
+  .surface-side .grid-add .add-count { font-size: 14px; }
+}
+
+/* Short landscape tablets need 220 px for five finger-sized rows, plus
+   their gaps, ruler and panel edge. The rest stays with the stage. */
+@media (min-height: 560px) and (max-height: 720px) {
+  .app .lab[data-view='grid'] {
+    grid-template-rows: minmax(0, 1fr) minmax(270px, 1fr);
   }
-  /* The beam lights the beat's stones, not the "+" under the drum pictures. */
-  .step-grid[data-add='true'] .grid-beam {
-    bottom: calc(var(--add-h) + var(--rg));
+  .lab .surface.surface-grid {
+    padding-block: 2px 8px;
+  }
+  .step-grid {
+    --ruler: 22px;
+    --rg: 4px;
   }
 }
 
@@ -994,6 +997,10 @@
 /* ── Short phones: tighter ruler and heads ───────────────────────────────── */
 
 @media (max-height: 559px) {
+  /* On the 96 px stage the add seat sits directly below Jam. */
+  .app .lab[data-view='grid'] .stage .add-seat {
+    margin-bottom: 4px;
+  }
   .step-grid {
     --head: clamp(44px, 12vmin, 52px);
     --ruler: 20px;
