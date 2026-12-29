@@ -1,3 +1,4 @@
+import { trick } from '../monsters/tricks';
 import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { clearLoop, toggleSleep } from '../../model/edits';
 import { fxStepIndex, MONSTERS, presetInfo } from '../../model/monsters';
@@ -178,6 +179,7 @@ export const MonsterPod = memo(function MonsterPod({ track, selected }: { track:
     hit.setPointerCapture?.(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (!selected) selectTrack(track.id);
+    if (pointers.current.size === 1) trick(rootRef.current);
     // Every new finger counts towards tickle time (a hold, drag, roll, shake or pinch is one contact).
     // A finger joining one already down waits: it is a poke only if it lets go quickly without a squish.
     if (gesture.current) joined.current.set(e.pointerId, e.timeStamp);
@@ -344,6 +346,7 @@ export const MonsterPod = memo(function MonsterPod({ track, selected }: { track:
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             selectTrack(track.id);
+            trick(rootRef.current);
             studio.hit(track.id, track.monster === 'boom' ? 0 : 2);
           }
         }}

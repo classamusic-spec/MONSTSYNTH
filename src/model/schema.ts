@@ -41,6 +41,8 @@ type Migration = (doc: Json) => Json;
 const PROJECT_MIGRATIONS: Record<number, Migration> = {
   // v0: unversioned drafts from the design prototype. Same shape, no version tag.
   0: (doc) => ({ ...doc, schemaVersion: 1 }),
+  // v1 has only scale notes. Piano pitches and extra effects are optional.
+  1: (doc) => ({ ...doc, schemaVersion: 2 }),
 };
 
 const SCALE_IDS: ScaleId[] = ['pentatonicMajor', 'pentatonicMinor', 'major', 'minor', 'blues', 'chromatic'];
@@ -76,6 +78,7 @@ function sanitizeNote(raw: unknown, lengthBeats: number): NoteEvent | null {
     beat: beat >= 0 && beat < lengthBeats ? beat : ((beat % lengthBeats) + lengthBeats) % lengthBeats,
     dur: num(raw.dur, 0.5, 0.0625, lengthBeats),
     step: Math.round(num(raw.step, 0, 0, 15)),
+    ...(typeof raw.piano === 'number' && Number.isInteger(raw.piano) && raw.piano >= 0 && raw.piano <= 12 ? { piano: raw.piano } : {}),
     vel: num(raw.vel, 0.8, 0.05, 1),
     tone: num(raw.tone, 0, -1, 1),
   };
@@ -99,6 +102,7 @@ function sanitizeFx(raw: unknown, defaults: FxLevels): FxLevels {
     gloop: num(src.gloop, defaults.gloop, 0, 1),
     chomper: num(src.chomper, defaults.chomper, 0, 1),
     wiggle: num(src.wiggle, defaults.wiggle, 0, 1),
+    ...(src.motion === 'pulse' || src.motion === 'orbit' || src.motion === 'shimmer' ? { motion: src.motion } : {}),
   };
 }
 

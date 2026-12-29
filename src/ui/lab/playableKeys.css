@@ -159,3 +159,188 @@
   transform: none;
   --key-travel: 7px;
 }
+
+/* Two keyboard modes share the same multi-touch surface and tone lights.
+   The keyboard button is separate so switching never counts as a note. */
+.layout-switch {
+  flex: 0 0 clamp(44px, 6.8vmin, 72px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  flex-direction: column;
+  align-self: center;
+  min-height: 62px;
+  padding-block: 9px;
+  border-radius: 18px;
+  border: 1.5px solid var(--aura);
+  color: #eafaff;
+  font-size: clamp(12px,1.8vmin,16px);
+  font-weight: 600;
+  background: linear-gradient(#4b4b90,#282155);
+  box-shadow: inset 0 3px #ffffff24, 0 4px #100c35;
+}
+.layout-switch svg { width: 75%; max-width: 46px; }
+.layout-switch[aria-pressed=true] { color: var(--aura); background: linear-gradient(#10445a,#16213b); }
+.layout-switch:active { transform:translateY(3px); }
+@media (max-width: 600px) and (orientation: portrait) {
+  .lab .surface:has(.layout-switch) { gap: 5px; }
+  .layout-switch { flex-basis: 36px; border-radius: 12px; font-size: 11px; padding-inline: 1px; }
+}
+@media (max-height: 559px) {
+  .lab .surface:has(.layout-switch) { gap: 6px; }
+  .layout-switch { flex-basis: 39px; font-size: 11px; border-radius: 12px; }
+}
+.lab .keys[data-layout='piano'] {
+  display: block;
+  position: relative;
+  isolation: isolate;
+}
+.lab .keys[data-layout='piano'] .key {
+  position: absolute;
+  --seam: clamp(1px, .19vw, 3px);
+  margin: 0;
+  margin-left: calc(-6.25% + var(--seam));
+  width: calc(12.5% - var(--seam) * 2);
+  top: 0;
+  bottom: 7px;
+  border-radius: 6px 6px clamp(10px,2.4vmin,26px) clamp(10px,2.4vmin,26px);
+}
+.lab .keys[data-layout='piano'] .key[data-raised='true'] {
+  z-index: 3;
+  bottom: 43%;
+  width: 8.875%;
+  margin-left: -4.4375%;
+  border-radius: 6px 6px 26% 26% / 6px 6px 15% 15%;
+  border-width: 1.5px;
+  border-color: var(--k) var(--key-shade) #180e3c;
+  background: linear-gradient(90deg,#ffffff3b,transparent 15% 81%,#1307325e),
+    linear-gradient(color-mix(in srgb,var(--k) 47%,#4d347a),#312166 53%,#291953 88%,var(--key-shade) 99%);
+  box-shadow: inset 0 3px #fff6,inset 0 -5px #fff2,0 4px #20113b,0 8px 6px #0f0b2d85;
+}
+.lab .keys[data-layout='piano'] .key[data-raised='true']:is([data-down='true'],[data-keyboard='true'],[data-glow='true']) {
+  background: linear-gradient(var(--k),#4b3286);
+  border-color: #fff;
+  box-shadow: 0 0 9px var(--k);
+}
+.lab .keys[data-layout='piano'] .key .key-name {
+  min-width: min(32cqw,26cqh);
+  height: min(33cqw,25cqh);
+  bottom: 5%;
+  padding: 0 .26em;
+  font-size: clamp(11px, min(26cqw,15cqh), 26px);
+}
+.lab .keys[data-layout='piano'] .key[data-raised=true] .key-name {
+  box-shadow: none;
+  color: #fff;
+  background: transparent;
+  font-size: clamp(11px, min(38cqw,25cqh), 21px);
+}
+.key-eyes { position: absolute; top: 63%; display: flex; gap: 4cqw; }
+.key-eyes i {
+  width: min(18cqw,9.5cqh);
+  aspect-ratio: .89;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 33%, white 0 10%,transparent 13%),
+    radial-gradient(ellipse at 52% 57%, #24103b 0 40%, #9c65fb 46%, #fff 53%);
+  box-shadow: 0 2px 1px #30173944;
+  transition: transform .12s;
+}
+.key:nth-child(3n+1) .key-eyes i:first-child { display: none; }
+.key:nth-child(3n+1) .key-eyes i { scale: 1.19; }
+.key[data-raised=true] .key-eyes { top: 32%; }
+.key[data-raised=true] .key-eyes i { width: min(26cqw,21cqh); }
+.key:is([data-down='true'],[data-keyboard='true'],[data-glow='true']) .key-eyes i { transform: scaleY(.21); }
+@container (max-height: 152px) {
+  .keys[data-layout='piano'] .key[data-raised=false] .key-eyes { display:none; }
+}
+@container (max-height: 64px) {
+  .keys[data-layout='piano'] .key[data-raised=true] .key-eyes { display:none; }
+}
+@media (pointer: fine) {
+  .lab .keys[data-layout='piano'] .key[aria-keyshortcuts]::after {
+    left: 50%;
+    translate: -50% 0;
+    top: 17%;
+    font-size: clamp(10px,1.45vmin,15px);
+  }
+  .lab .keys[data-layout='piano'] .key[data-raised=true]::after { top: 12%; color: white; background: none; box-shadow: none; }
+}
+@media (max-width: 900px), (max-height: 740px) {
+  .lab .keys[data-layout='piano'] .key[aria-keyshortcuts]::after { display: none; }
+}
+
+/* The performer and costume in the sound switch match the active rig. */
+.lab .patch-avatar {
+  display:block; position:relative;
+  width: calc(var(--dial) * .64);
+  aspect-ratio: 1;
+  flex:none;
+}
+.lab .patch-avatar .monster-svg {
+  display:block;
+  width: 100%;
+  height: 100%;
+  scale: 1.19;
+  filter: drop-shadow(0 2px 1px #0006);
+}
+.lab .patch-avatar i {
+  position:absolute;right:-3px;top:-2px;
+  width:10px; height:10px;border-radius:100%;
+  background:#9affcf;
+  box-shadow:0 0 0 1.5px #20385a,0 0 7px #33ffd5;
+}
+.lab .stage-tools .tool-costume { gap: min(.55em,1vw); }
+.lab .sound-control .tool-costume {
+  background:radial-gradient(ellipse at 4% 100%,color-mix(in srgb,var(--c) 26%,transparent),transparent 72%),linear-gradient(#25244f,#10122c);
+}
+.lab .console .tool-btn[data-level] {
+  box-shadow:inset 0 2px 1px #fff3,inset 0 -3px #15112e61,0 3px #0c0826;
+}
+.lab .console .tool-btn[data-level]:not([data-level="0"]) {
+  box-shadow:inset 0 2px 1px #fff6,inset 0 -4px #15112e45,0 3px #100932,0 0 12px color-mix(in srgb, var(--fx) 28%,transparent);
+}
+.lab .level-display { overflow:hidden; }
+.note-readout {
+  display:none;
+  letter-spacing:.015em;
+  min-width:1.75em;
+  text-align:center;
+  line-height:1.13;
+  font-size:.92em;
+  font-weight:650;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1001px) and (min-height: 660px) {
+  .note-readout[data-lit] { display:block; }
+}
+@media (orientation:portrait) and (max-width:600px) {
+  .lab .level-display .note-readout[data-lit] { display:block; }
+  .lab .level-display:has([data-lit]) > span { display:none; }
+  .lab .console .patch-avatar { width:calc(var(--dial) * .55); }
+  .lab .layout-switch { padding-block:13px; }
+}
+.lab .keys[data-layout=piano] .key[data-raised=false] .key-eyes { top:62%; }
+.lab .keys[data-layout=piano] .key[data-raised=false] .key-name {
+  bottom: 4%;
+  font-size: min(46cqw,13.5cqh,25px);
+  height: min(72cqw,19cqh,37px);
+  min-width: min(72cqw,19cqh,37px);
+}
+.lab .keys[data-layout=piano] .key[data-raised=true] .key-name {
+  padding:0;
+  bottom:8%;
+  font-size:min(53cqw,26cqh,23px);
+}
+.lab .keys[data-layout=piano] .key .key-eyes { gap: 3cqw; }
+.lab .keys[data-layout=piano] .key-eyes i { width:min(24cqw,9cqh); }
+.lab .keys[data-layout=piano] .key[data-raised=true] .key-eyes i { width:min(34cqw,21cqh); }
+.lab .keys[data-layout=piano] .key[data-raised=true] .key-eyes { top:34%; }
+.lab .keys[data-layout=piano] .key[data-raised=true] .key-lamp { background:var(--k); }
+.lab .keys[data-layout=piano] .key[data-raised=true]:is([data-down=true],[data-glow=true],[data-keyboard=true]) .key-lamp { background:#fff; }
+@media(max-height:559px) {
+  .lab .surface .patch-avatar { width:72%;margin:auto; }
+}
+/* The SVG is a non-interactive inset, including its 200-unit pose images. */
+.lab .patch-avatar { pointer-events:none; overflow:hidden; }
+.lab .patch-avatar .monster-svg { pointer-events:none; overflow:hidden; scale:1; }

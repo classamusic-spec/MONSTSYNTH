@@ -13,6 +13,23 @@ let dbPromise: Promise<IDBDatabase | null> | null = null;
 const memory = new Map<string, unknown>();
 const DELETED = Symbol('deleted');
 let storageFailed = false;
+let readFailed = false;
+const subscribers = new Set<() => void>();
+
+export function watchStorage(cb: () => void) {
+  subscribers.add(cb);
+  return () => { subscribers.delete(cb); };
+}
+
+export function storageWarning() {
+  if (memory.size) return 'Some changes are only here until you close or reload this page.';
+  if (readFailed) return 'Some saved songs or settings could not be read. Check browser storage.';
+  return '';
+}
+
+function notifyStorage() {
+  subscribers.forEach((cb) => cb());
+}
 
 /** A partial view of saved songs is unsafe for deleting unreferenced audio. */
 export function storageReliable(): boolean {
@@ -56,6 +73,10 @@ function run<T>(store: StoreName, mode: IDBTransactionMode, op: (s: IDBObjectSto
       }),
   ).catch((err) => {
     storageFailed = true;
+    if (mode === 'readonly') {
+      readFailed = true;
+      notifyStorage();
+    }
     throw err;
   });
 }
@@ -75,21 +96,59 @@ export async function idbGet<T>(store: StoreName, key: string): Promise<T | unde
   }
 }
 
-export async function idbPut(store: StoreName, key: string, value: unknown): Promise<void> {
+export async function idbPut(store: StoreName, key: string, value: unknown): Promise<boolean> {
   try {
     await run(store, 'readwrite', (s) => s.put(value, key));
-    memory.delete(memKey(store, key));
+    if (memory.delete(memKey(store, key))) notifyStorage();
+    return true;
   } catch {
     memory.set(memKey(store, key), value);
+    notifyStorage();
+    return false;
   }
 }
 
-export async function idbDelete(store: StoreName, key: string): Promise<void> {
+export async function idbDelete(store: StoreName, key: string, requireCommit = false): Promise<boolean> {
   try {
     await run(store, 'readwrite', (s) => s.delete(key));
-    memory.delete(memKey(store, key));
+    if (memory.delete(memKey(store, key))) notifyStorage();
+    return true;
   } catch {
-    memory.set(memKey(store, key), DELETED);
+    // Keep a song visible for retry when a parent explicitly requests deletion.
+    if (!requireCommit) {
+      memory.set(memKey(store, key), DELETED);
+      notifyStorage();
+    }
+    return false;
+  }
+}
+
+/** A partial or failed read must never leave recordings behind after a wipe.
+ * Clear both stores in one transaction. Keep the current session intact on failure. */
+export async function clearMusic(): Promise<boolean> {
+  const db = await openDb();
+  if (!db) return false;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(['projects', 'samples'], 'readwrite');
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+      try {
+        tx.objectStore('projects').clear();
+        tx.objectStore('samples').clear();
+      } catch (err) {
+        tx.abort();
+        reject(err);
+      }
+    });
+    for (const key of memory.keys()) {
+      if (key.startsWith('projects:') || key.startsWith('samples:')) memory.delete(key);
+    }
+    notifyStorage();
+    return true;
+  } catch {
+    storageFailed = true;
+    return false;
   }
 }
 

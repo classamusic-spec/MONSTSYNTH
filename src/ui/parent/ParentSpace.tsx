@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { micSupported } from '../../audio/mic';
 import type { MotionPreference, NoteNameStyle, ProjectMeta } from '../../model/types';
 import { deleteEverything, deleteSong, duplicateSong, openSong, renameSong, setOverlay, startFirstBeat, updateSettings } from '../../store/actions';
+import { storageWarning, watchStorage } from '../../store/idb';
 import { loadProject } from '../../store/persistence';
 import { SESSION_CHOICES } from '../../model/schema';
 import { getState, useApp } from '../../store/store';
@@ -43,7 +44,7 @@ function SongRow({ meta, current }: { meta: ProjectMeta; current: boolean }) {
       }
       const blob = await exportSongWav(p);
       const action = await saveFile(blob, `${safeFileName(p.name)}.wav`);
-      setFeedback(action === 'shared' ? 'Audio shared.' : 'WAV download started.');
+      setFeedback(action === 'cancelled' ? 'Sharing cancelled.' : action === 'shared' ? 'Audio shared.' : 'WAV download started.');
     } catch {
       setFeedback('This device could not save the audio. Try again.');
     } finally {
@@ -87,7 +88,13 @@ function SongRow({ meta, current }: { meta: ProjectMeta; current: boolean }) {
         )}
         {confirm ? (
           <>
-            <button className="btn-danger" onClick={() => void deleteSong(meta.id)}>
+            <button className="btn-danger" disabled={!!busy} onClick={async () => {
+              setBusy('Deleting…');
+              if (!(await deleteSong(meta.id))) {
+                setFeedback('Could not delete this song. Check browser storage and try again.');
+                setBusy(null);
+              }
+            }}>
               Yes, delete
             </button>
             <button className="btn-secondary" onClick={() => setConfirm(false)}>
@@ -111,6 +118,9 @@ export function ParentSpace() {
   const currentId = useApp((s) => s.project.id);
   const [micMsg, setMicMsg] = useState<string | null>(null);
   const [storage, setStorage] = useState<{ used: string; persisted: boolean } | null>(null);
+  const warning = useSyncExternalStore(watchStorage, storageWarning);
+  const [wipeMessage, setWipeMessage] = useState('');
+  const [deleting, setDeleting] = useState(false);
   const [wipe, setWipe] = useState(false);
   const [askingMic, setAskingMic] = useState(false);
 
@@ -333,7 +343,8 @@ export function ParentSpace() {
 
         <section className="ps-section" aria-labelledby="ps-songs">
           <h2 id="ps-songs" tabIndex={-1}><Icon name="note" /> Songs on this device</h2>
-          <p className="ps-note">Tap a title to rename it. Changes save automatically.</p>
+          {warning ? <p className="ps-status" role="alert">{warning} {!IS_DEMO && 'Save audio copies before closing.'}</p>
+            : <p className="ps-note">Tap a title to rename it. Changes save automatically.</p>}
           <ul className="ps-songs">
             {songs.map((m) => (
               <SongRow key={m.id} meta={m} current={m.id === currentId} />
@@ -346,7 +357,7 @@ export function ParentSpace() {
           <ul className="ps-list">
             <li>No accounts, no advertising, no in-app purchases, no chat, no followers.</li>
             <li>No analytics or tracking. Nothing your child makes leaves this device unless you save or share it here.</li>
-            <li>Songs and recordings are stored in this browser’s local storage (IndexedDB) and saved automatically.</li>
+            <li>Songs and recordings use this browser’s local storage. Clearing site data removes them.</li>
           </ul>
           {IS_DEMO && (
             <p className="ps-note">
@@ -358,25 +369,31 @@ export function ParentSpace() {
               Using {storage.used}. {storage.persisted ? 'Protected from automatic clean-up by the browser.' : 'The browser may clear this data if the device runs low on space — save audio files of favourite songs.'}
             </p>
           )}
+          {warning && <p className="ps-status">{warning}</p>}
+          {wipeMessage && <p className="ps-status" role="status">{wipeMessage}</p>}
           {wipe ? (
             <div className="ps-danger">
-              <p>Delete every song and recording on this device? This cannot be undone.</p>
+              <p>Delete every song and recording in this browser? This cannot be undone.</p>
               <button
                 className="btn-danger"
-                onClick={() => {
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  const removed = await deleteEverything();
+                  setWipeMessage(removed ? 'Songs and recordings deleted from this browser.' : 'Could not delete songs and recordings. Check browser storage and try again.');
                   setWipe(false);
-                  void deleteEverything();
+                  setDeleting(false);
                 }}
               >
                 Delete everything
               </button>
-              <button className="btn-secondary" onClick={() => setWipe(false)}>
+              <button className="btn-secondary" disabled={deleting} onClick={() => setWipe(false)}>
                 Cancel
               </button>
             </div>
           ) : (
-            <button className="btn-secondary" onClick={() => setWipe(true)}>
-              <Icon name="trash" /> Delete all data…
+            <button className="btn-secondary" onClick={() => { setWipeMessage(''); setWipe(true); }}>
+              <Icon name="trash" /> Delete songs and recordings…
             </button>
           )}
         </section>

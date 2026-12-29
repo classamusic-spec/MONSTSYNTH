@@ -4,7 +4,7 @@ import { CORE_MONSTERS, MONSTERS } from './monsters';
 import type { Clip, MonsterKind, Project, ProjectMeta, Track } from './types';
 import { PAINT_ROW } from './types';
 
-export const PROJECT_SCHEMA_VERSION = 1;
+export const PROJECT_SCHEMA_VERSION = 2;
 
 export const DEFAULT_TEMPO = 100;
 export const MIN_TEMPO = 70;

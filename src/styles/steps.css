@@ -27,6 +27,17 @@
   touch-action: none;
   /* The hopper may lean a little out of the ruler; nothing else spills. */
   overflow: visible;
+  --rail: #60ffde;
+  --case: #090825;
+}
+
+.step-grid :is(.bead-band, .drum-row), .picker-pad {
+  --lit-edge: color-mix(in srgb, var(--k) 51%, #fff);
+  --lip: color-mix(in srgb, var(--k) 53%, #2e0735);
+  --mould:
+    radial-gradient(ellipse 87% 17% at 50% 99%, #ffffff24, transparent),
+    linear-gradient(90deg, #fff4, transparent 10% 90%, #18053121),
+    linear-gradient(170deg, var(--lit-edge), var(--k) 43%, color-mix(in srgb, var(--k) 85%, #490331));
 }
 
 .grid-rows {
@@ -47,6 +58,8 @@
 
 /* ── The ruler ──────────────────────────────────────────────────────────── */
 
+/* The columns above each row are also playable. The lower light strip
+   fills behind the hopper and resets at the start of a new loop. */
 .ruler-slot {
   position: relative;
   display: flex;
@@ -55,13 +68,49 @@
   gap: 3px;
   min-width: 0;
   color: var(--ink-3);
+  margin-block: 1px;
+  border-radius: clamp(6px, 1.2vmin, 10px);
+  background: linear-gradient(#100e32, #211f4a);
+  box-shadow: inset 0 2px 3px #0606238c, 0 1px #a9aeff40;
+  cursor: pointer;
+  padding-bottom: 2px;
 }
-
+.ruler-slot::before {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 1px;
+  height: clamp(2px, .45vmin, 4px);
+  border-radius: 100px;
+  background: #5b69a966;
+}
+.ruler-slot:has(~ .ruler-slot[data-now='true'])::before {
+  background: #40cbb9;
+}
+.ruler-slot:is([data-now='true'], [data-glow='true']) {
+  background: #165567;
+  box-shadow: inset 0 0 0 1px var(--rail), inset 0 -4px 8px #45ffd655;
+}
+.ruler-slot:is([data-now='true'], [data-glow='true'])::before {
+  background: #e0fffc;
+  box-shadow: 0 0 5px 1px var(--rail);
+}
+.ruler-slot[data-bar='true']:not([data-col='0'], [data-now='true'])::after {
+  content: '';
+  position: absolute;
+  right: calc(100% + var(--cg) + var(--bar-gap) / 2 - 1px);
+  width: 2px;
+  top: 21%;
+  bottom: 21%;
+  border-radius: 10px;
+  background: #c3bdff7a;
+}
 .ruler-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(212, 215, 255, 0.4);
+  background: radial-gradient(circle at 36% 21%, #c6cdff, #6870a8 67%);
   transition:
     transform 120ms var(--ease-pop),
     background 120ms;
@@ -87,10 +136,9 @@
   color: var(--ink-3);
 }
 
-.ruler-slot[data-now='true'] .ruler-dot,
-.ruler-slot[data-now='true'] .ruler-star {
-  transform: scale(1.6);
+.ruler-slot[data-now='true'] .ruler-dot {
   background: #fff;
+  box-shadow: 0 0 8px var(--rail);
 }
 
 .ruler-slot[data-now='true'] .ruler-num {
@@ -125,6 +173,36 @@
   place-items: center;
 }
 
+[data-grid-head],
+.stone,
+.bead-spot {
+  cursor: pointer;
+}
+
+.row-pad, .row-key, .picker-pad, .stone-lit {
+  background: var(--mould);
+  box-shadow:
+    inset 0 1px 0 1px #ffffff6b,
+    inset 0 -3px 4px #19012b29,
+    0 var(--depth, 3px) var(--lip),
+    0 calc(var(--depth, 3px) + 2px) var(--case);
+}
+
+:is(.row-pad, .row-key, .stone-lit)::before {
+  content: '';
+  position: absolute;
+  inset: 2px 6% auto;
+  height: 17%;
+  border-radius: 60% 60% 40% 40%;
+  background: linear-gradient(180deg, #fffa, transparent);
+  pointer-events: none;
+}
+:is(.row-pad, .row-key) {
+  position: relative;
+}
+[data-grid-head][data-glow='true'] > span {
+  box-shadow: inset 0 0 0 2px white, inset 0 0 12px #fff9, 0 2px var(--lip), 0 0 11px var(--k);
+}
 .row-pad {
   width: 100%;
   height: 100%;
@@ -132,10 +210,6 @@
   display: grid;
   place-items: center;
   border-radius: var(--radius-s);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--k) 78%, white) 0%, var(--k) 45%, color-mix(in srgb, var(--k) 85%, black) 100%);
-  box-shadow:
-    0 3px 0 color-mix(in srgb, var(--k) 55%, black),
-    inset 0 2px 0 rgba(255, 255, 255, 0.4);
 }
 
 .row-pad > .glyph {
@@ -148,7 +222,8 @@
 /* ── Stones ─────────────────────────────────────────────────────────────── */
 
 .stone {
-  --in: calc((1 - (0.62 + var(--v, 1) * 0.38)) * 50%);
+  --in: calc((1 - (0.71 + var(--v, 1) * 0.29)) * 50%);
+  container-type: size;
   position: relative;
   min-width: 0;
   min-height: 0;
@@ -164,24 +239,28 @@
   display: grid;
   place-items: center;
   border-radius: var(--radius-s);
-  background: color-mix(in srgb, var(--k) 22%, var(--sky-0));
+  --plastic: color-mix(in srgb, var(--k) 10%, #222452);
+  background:
+    linear-gradient(165deg, #ffffff18, transparent 35% 75%, #0e084b36),
+    var(--plastic);
   box-shadow:
-    inset 0 3px 7px rgba(3, 4, 26, 0.5),
-    inset 0 0 0 2px color-mix(in srgb, var(--k) 40%, transparent);
+    inset 0 1px 1px #ffffff49,
+    inset 0 0 0 1.5px color-mix(in srgb, var(--k) 30%, transparent),
+    0 3px var(--case),
+    0 4px #6866ac52;
   transition:
     translate 70ms var(--ease-out),
     filter 120ms;
 }
 
 .stone[data-strong='true'] .stone-socket {
-  background: color-mix(in srgb, var(--k) 28%, #1b2066);
+  --plastic: color-mix(in srgb, var(--k) 15%, #343265);
 }
 
 .stone-socket > .glyph {
-  width: 46%;
-  max-width: 46px;
+  width: min(53cqw, 65cqh, 42px);
   height: auto;
-  opacity: 0.32;
+  opacity: .4;
 }
 
 /* Lit stones (and partly lit ones) live on a face that pops on the beat. */
@@ -200,11 +279,7 @@
   display: grid;
   place-items: center;
   border-radius: var(--radius-s);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--k) 78%, white) 0%, var(--k) 40%, color-mix(in srgb, var(--k) 88%, black) 100%);
-  box-shadow:
-    0 4px 0 color-mix(in srgb, var(--k) 55%, black),
-    0 8px 14px rgba(4, 5, 30, 0.45),
-    inset 0 2px 0 rgba(255, 255, 255, 0.5);
+  --depth: 4px;
   transform: scale(0.2);
   opacity: 0;
   transition:
@@ -221,27 +296,19 @@
 }
 
 .stone-lit > .glyph {
-  width: 54%;
-  max-width: 50px;
+  width: min(62cqw, 61cqh, 52px);
   height: auto;
-  opacity: 0.95;
+  translate: 0 -10%;
+  opacity: 1;
   filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--k) 50%, black));
 }
 
 /* Short stones (a phone, five rows): the picture moves up out of the pips'
    strip, so one pip and two pips never read as part of the drum. */
-.stone {
-  container-type: size;
-}
-
 @container (max-height: 54px) {
-  .stone-socket > .glyph {
-    max-width: 76cqh;
-  }
   .stone-lit > .glyph {
-    width: 44%;
-    max-width: 72cqh;
-    translate: 0 -14%;
+    width: min(62cqw, 57cqh);
+    translate: 0 -11%;
   }
 }
 
@@ -256,20 +323,30 @@
 }
 
 .stone-pips > i {
-  width: clamp(5px, 1.3vmin, 8px);
-  height: clamp(5px, 1.3vmin, 8px);
-  border-radius: 50%;
+  width: clamp(4px, 15cqw, 13px);
+  height: clamp(3px, 9cqh, 6px);
+  border-radius: 20px;
   background: #fff;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 1px var(--lip), 0 0 5px #fff7;
 }
 
 /* Partly lit: small stones exactly where the hits are inside the beat (an
    "and", sixteenths, a triplet). A tap makes it a whole stone. */
+/* Four timing wells use the same quarters as the recorded hits. */
+.stone[data-state='custom'] .stone-socket > .glyph {
+  visibility: hidden;
+}
+.stone-subs::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 46%, #120927bf 0 24%, #bda7f44a 27%, transparent 32%) 0 50% / 25% 21cqw repeat-x;
+}
 .stone-subs > i {
   position: absolute;
   left: calc(12.5% + var(--s) * 25%);
-  top: 46%;
-  width: clamp(10px, 34%, 22px);
+  top: 50%;
+  width: clamp(6px, 20cqw, 21px);
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
@@ -281,21 +358,29 @@
 
 /* Pressed: the stone sinks (the key's lip collapses). */
 .stone[data-down='true'] .stone-lit {
-  translate: 0 4px;
-  box-shadow:
-    0 1px 0 color-mix(in srgb, var(--k) 55%, black),
-    0 3px 6px rgba(4, 5, 30, 0.4),
-    inset 0 2px 0 rgba(255, 255, 255, 0.5);
+  translate: 0 3px;
+  --depth: 1px;
+  box-shadow: inset 0 0 0 2px #fff, inset 0 0 14px #fff8, 0 1px var(--lip);
 }
 
 .stone[data-down='true'] .stone-socket {
-  translate: 0 4px;
-  filter: brightness(1.35);
+  translate: 0 2px;
+  filter: brightness(1.45);
 }
 
-.stone[data-glow='true'] .stone-lit,
+.stone[data-glow='true'] .stone-lit {
+  box-shadow: inset 0 0 0 2px #fff, inset 0 0 13px #fff9, 0 var(--depth) var(--lip), 0 0 11px var(--k);
+}
 .stone[data-glow='true'] .stone-subs > i {
   filter: brightness(1.3);
+}
+@media (hover: hover) {
+  .step-grid :is(.ruler-slot, .stone-socket, .bead-head, .drum-head):hover {
+    filter: brightness(1.25);
+  }
+  .step-grid .bead-spot:hover {
+    background: color-mix(in srgb, var(--k) 21%, transparent);
+  }
 }
 
 /* A full beat (or loop) says "no": a wobble, and in reduced motion a red edge. */
@@ -356,16 +441,9 @@
 }
 
 @keyframes stone-invite {
-  0%,
-  100% {
-    box-shadow:
-      inset 0 3px 7px rgba(3, 4, 26, 0.5),
-      inset 0 0 0 2px color-mix(in srgb, var(--k) 40%, transparent),
-      0 0 0 0 color-mix(in srgb, var(--k) 0%, transparent);
-  }
   50% {
     box-shadow:
-      inset 0 3px 7px rgba(3, 4, 26, 0.3),
+      0 3px var(--case),
       inset 0 0 0 2.5px color-mix(in srgb, var(--k) 90%, white),
       0 0 16px 2px color-mix(in srgb, var(--k) 55%, transparent);
   }
@@ -391,8 +469,8 @@
   z-index: 3;
   border-radius: var(--radius-s);
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 240, 190, 0.3), rgba(255, 240, 190, 0.1) 45%, rgba(255, 240, 190, 0.02));
-  box-shadow: 0 0 18px rgba(255, 240, 190, 0.12);
+  background: linear-gradient(180deg, #63ffdd36, #63ffdd09 46%, #63ffdd1a);
+  box-shadow: inset 0 0 0 1.5px var(--rail), 0 0 12px #58ffee4d;
   opacity: 0;
   transition:
     transform 90ms var(--ease-out),
@@ -577,10 +655,6 @@
 }
 
 .picker-pad {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--k) 78%, white) 0%, var(--k) 45%, color-mix(in srgb, var(--k) 85%, black) 100%);
-  box-shadow:
-    0 3px 0 color-mix(in srgb, var(--k) 55%, black),
-    inset 0 2px 0 rgba(255, 255, 255, 0.4);
   transition: transform var(--t-fast) var(--ease-out);
 }
 
@@ -718,13 +792,13 @@
 .band-tint {
   grid-column: 2 / -1;
   min-height: 0;
-  background: color-mix(in srgb, var(--k) 13%, var(--sky-1));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--k) 20%, transparent);
+  background: color-mix(in srgb, var(--k) 9%, #0e0d32);
+  box-shadow: inset 0 1px 0 #161538;
 }
 
 /* Neighbouring bands never blur together (green next to teal): every other one is a touch brighter. */
 .bead-band:nth-child(even) .band-tint {
-  background: color-mix(in srgb, var(--k) 19%, var(--sky-1));
+  background: color-mix(in srgb, var(--k) 13%, #171339);
 }
 
 .bead-band:first-child .band-tint {
@@ -746,29 +820,38 @@
   display: grid;
   place-items: center;
   container-type: size;
-  background: rgba(255, 255, 255, 0.025);
+  --tint: 6%;
+  background:
+    linear-gradient(180deg, #fff1, transparent 47%, #01042722),
+    color-mix(in srgb, var(--k) var(--tint), transparent);
+  border-radius: clamp(4px, .85vmin, 8px);
+  box-shadow: inset 0 1px #ffffff1e, inset 0 -2px #0605285e;
   outline-offset: -3px;
 }
 
 .bead-spot[data-strong='true'] {
-  background: rgba(255, 255, 255, 0.055);
+  --tint: 12%;
 }
 
-.bead-band:first-child .bead-spot {
-  border-top-left-radius: 8px;
-  border-top-right-radius: 8px;
+/* A filled cell and a held tail are distinct even on a narrow screen. */
+.bead-spot[aria-selected='true'] {
+  --tint: 37%;
+  box-shadow: inset 0 0 0 1px var(--k), inset 0 -3px #0d062744;
 }
-
-.bead-band:last-child .bead-spot {
-  border-bottom-left-radius: 8px;
-  border-bottom-right-radius: 8px;
+.bead-spot:is([data-down='true'], [data-glow='true']) {
+  --tint: 62%;
+  box-shadow: inset 0 0 0 1.5px white, inset 0 0 15px var(--k);
+}
+.bead-spot[data-full='true'] {
+  box-shadow: inset 0 0 0 3px var(--rec);
 }
 
 .spot-dot {
   width: clamp(5px, 1.3vmin, 9px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--k) 58%, transparent);
+  background: color-mix(in srgb, var(--k) 63%, #321858);
+  box-shadow: inset 0 1.5px 1px #07012880, 0 1px #ffffff38, 0 0 0 2px #10072e6b;
   transition:
     scale 90ms var(--ease-out),
     background 120ms;
@@ -778,7 +861,8 @@
   width: clamp(6px, 1.6vmin, 11px);
 }
 
-.bead-spot[data-state='one'] .spot-dot {
+.bead-spot[aria-selected='true'] .spot-dot,
+.bead-spot[data-held='true'] .spot-dot {
   opacity: 0;
 }
 
@@ -793,7 +877,7 @@
 /* The bead: a little louder, a little bigger (like the stones). It may reach a
    little over its band's edges on a phone; its touch area is the whole spot. */
 .bead {
-  --size: min(76cqw, 136cqh, 68px);
+  --size: min(79cqw, 120cqh, 68px);
   position: absolute;
   left: 50%;
   top: 50%;
@@ -816,10 +900,24 @@
 /* The key picture's own shape takes the band colour, with a white edge outside it. */
 .bead > .glyph > g > :first-child {
   fill: var(--k);
+  fill-opacity: 1;
   stroke: #fff;
   stroke-width: 9px;
   stroke-linejoin: round;
   paint-order: stroke;
+}
+
+/* A soft reflection on the upper shoulder of each bead. */
+.bead::after {
+  content: '';
+  position: absolute;
+  left: 34%;
+  top: 35%;
+  height: 10%;
+  width: 24%;
+  border-radius: 50%;
+  background: linear-gradient(#fff9, #fff1);
+  rotate: -24deg;
 }
 
 @keyframes bead-in {
@@ -834,7 +932,7 @@
   position: absolute;
   left: calc(12.5% + var(--s) * 25%);
   top: 50%;
-  width: min(32cqw, 66cqh, 22px);
+  width: min(21cqw, 66cqh, 22px);
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
@@ -885,13 +983,14 @@
   stroke: var(--k);
   stroke-width: var(--tail, 10px);
   stroke-linecap: round;
-  opacity: 0.6;
+  opacity: .94;
+  filter: drop-shadow(0 2px 1px #0f083c80);
 }
 
 .bead-contour {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.36);
-  stroke-width: 3.5px;
+  stroke: rgba(255, 255, 255, 0.63);
+  stroke-width: 3px;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 0.1 9;
@@ -913,10 +1012,7 @@
   gap: 2px;
   container-type: size;
   border-radius: clamp(7px, 1.3vmin, 12px);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--k) 78%, white) 0%, var(--k) 45%, color-mix(in srgb, var(--k) 85%, black) 100%);
-  box-shadow:
-    0 2px 0 color-mix(in srgb, var(--k) 55%, black),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  --depth: 2px;
 }
 
 .row-key > .glyph {

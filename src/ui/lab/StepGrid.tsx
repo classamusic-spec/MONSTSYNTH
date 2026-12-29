@@ -507,7 +507,20 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
     const v = view.current;
     const lit = col < 0 ? [] : v.rows.filter((_, r) => v.grid.cells[r]?.[col]?.state !== 'off').slice(0, 4);
     if (lit.length === 0) studio.auditionStep(track.id, 2, 0.35);
-    else lit.forEach((step) => studio.auditionStep(track.id, step, 0.75));
+    else {
+      // Two piano keys can share a nearby scale lane. Let the ruler play
+      // their actual recorded pitches, once each, up to the audition cap.
+      const pitches = new Set<string>();
+      for (const step of lit) {
+        for (const n of v.notes) {
+          if (n.step !== step || cellOf(n.beat, v.lengthBeats).col !== col) continue;
+          const key = n.piano === undefined ? 's'+step : 'p'+n.piano;
+          if (pitches.has(key) || pitches.size >= 4) continue;
+          pitches.add(key);
+          studio.auditionStep(track.id, step, 0.75, n.piano);
+        }
+      }
+    }
     const slot = col < 0 ? null : rootRef.current?.querySelector<HTMLElement>(`.ruler-slot[data-col="${col}"]`);
     if (slot) glow(slot, 220);
   };
@@ -751,15 +764,17 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
   useEffect(
     () =>
       onNote((v) => {
-        if (v.trackId !== track.id || !v.noteId) return;
+        if (v.trackId !== track.id || v.source === 'laugh' || v.source === 'sky') return;
+        // The row lamp also answers an audition, which has no saved note ID.
+        const head = cellEl(v.step, -1);
+        if (head) glow(head, 155);
+        if (!v.noteId) return;
         const at = view.current.grid.noteCell.get(v.noteId);
         const el = at ? cellEl(view.current.rows[at[0]], at[1]) : null;
         if (!el) return;
-        if (isReducedMotion() || typeof el.animate !== 'function') {
-          glow(el, 160);
-          return;
-        }
-        el.querySelector(FACE)?.animate([{ scale: '1' }, { scale: '1.15' }, { scale: '1' }], { duration: 180, easing: 'ease-out' });
+        glow(el, 160);
+        if (isReducedMotion() || typeof el.animate !== 'function') return;
+        el.querySelector(FACE)?.animate([{ scale: '1' }, { scale: '1.09' }, { scale: '1' }], { duration: 180, easing: 'ease-out' });
         flash(el, 'stone-ring', 420);
       }),
     [track.id],

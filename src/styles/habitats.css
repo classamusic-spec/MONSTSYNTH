@@ -410,3 +410,24 @@
   .wake .logo { height: 42vw; }
   .world-choices { bottom: calc(var(--safe-b) + 2.6dvh); }
 }
+
+/* A single canvas shares the logo and the six rigs. Keep the HTML image
+   for sizing, accessibility and loading. */
+.wake[data-live] .logo { opacity: 0; }
+.wake .logo { position: relative; }
+.wake .logo-word { visibility: hidden; }
+.title-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.app[data-motion='full'] .wake:not([data-live]) .dancer {
+  animation: letter-swing 1.064s ease-in-out infinite;
+}
+.wake[data-live] .title-art { display: none; }
+@keyframes letter-swing {
+  0%, 100% { transform: rotate(-4deg); }
+  28% { transform: translateY(-11px) scale(.97,1.05); }
+  54% { transform: rotate(4deg) scale(1.02,.98); }
+}
+.resonance { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.app[data-awake='true'][data-labview='keys'] .resonance { height: 65%; }
+.app[data-awake='true'][data-labview='grid'] .resonance { height: 50%; }
+.app[data-awake='true']:not([data-screen='lab']) .resonance { opacity: .62; }
+.pod .portrait-poses, .performer .portrait-poses { transform-origin: 100px 112px; }

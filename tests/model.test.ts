@@ -34,7 +34,7 @@ describe('schema migration', () => {
   it('upgrades unversioned drafts', () => {
     const p = createProject({ seed: 2 }) as unknown as Record<string, unknown>;
     delete p.schemaVersion;
-    expect(migrateProject(p)?.schemaVersion).toBe(1);
+    expect(migrateProject(p)?.schemaVersion).toBe(2);
   });
 
   it('repairs broken data instead of failing', () => {
@@ -146,7 +146,8 @@ describe('monster helpers', () => {
     expect(nextFxLevel(0.4)).toBe(0.8);
     expect(nextFxLevel(0.8)).toBe(0);
     expect(nextPreset('bloop', 'bubble-lead')).toBe('laser-jelly');
-    expect(nextPreset('bloop', 'alien-giggle')).toBe('bubble-lead');
+    expect(nextPreset('bloop', 'alien-giggle')).toBe('pixel-pipe');
+    expect(nextPreset('bloop', MONSTERS.bloop.presets.at(-1)!.id)).toBe('bubble-lead');
   });
 });
 

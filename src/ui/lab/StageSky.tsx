@@ -1,3 +1,4 @@
+import { wave } from '../monsters/tricks';
 import { memo, useEffect, useRef, type RefObject } from 'react';
 import { skyReady, skyStep } from '../../magic/sky';
 import { studio } from '../../studio/studio';
@@ -177,11 +178,16 @@ export const StageSky = memo(function StageSky({ stageRef }: { stageRef: RefObje
       return { step: -1, x, y, at: -Infinity };
     };
 
+    let lastWave = -Infinity;
     const down = (e: PointerEvent) => {
       const target = e.target as Element | null;
       if (target?.closest?.('.moon-hit')) {
         e.preventDefault();
         studio.moonBell();
+        if (performance.now() - lastWave > 1400 && !isReducedMotion()) {
+          wave(stage);
+          lastWave = performance.now();
+        }
         moonWink(stage, isReducedMotion());
         return;
       }

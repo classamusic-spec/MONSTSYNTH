@@ -19,7 +19,13 @@ export const SongPortrait = memo(function SongPortrait({ meta }: { meta: Project
   const cover = songCover(meta.name, meta.seed);
   return (
     <div className="portrait" style={{ ['--hue' as string]: meta.hue }}>
+      <div className={`sleeve-land vista-${['valley','reef','canyon'][Math.abs(meta.seed)%3]}`} />
       <div className="portrait-sky" />
+      <div className="sleeve-bars" aria-hidden>
+        {Array.from({ length: 18 }, (_, i) => (
+          <i key={i} style={{height: (12 + 72 * Math.abs(Math.sin(meta.seed*.019 + i*1.34))) + '%'}} />
+        ))}
+      </div>
       <span className="cover-sticker" data-picture={learned ? learned.picture : cover}>
         {/* Learn pictures go over a backdrop of their own: two kept copies of one
             Learn song would otherwise share SongArt's gradient (and its colour). */}

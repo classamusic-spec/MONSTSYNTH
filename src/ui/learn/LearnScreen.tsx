@@ -29,7 +29,19 @@ import { Icon } from '../icons/Icon';
 import { KeyGlyph, KeyName, NoteText } from '../lab/glyphs';
 import { MonsterArt } from '../monsters/MonsterArt';
 import { reactToNote } from '../monsters/react';
-import { SongArt } from './SongArt';
+import ladder from '../../assets/lessons/ladder.webp';
+import cave from '../../assets/lessons/cave.webp';
+import rocket from '../../assets/lessons/rocket.webp';
+import drums from '../../assets/lessons/beat.webp';
+import buns from '../../assets/lessons/buns.webp';
+import lamb from '../../assets/lessons/lamb.webp';
+import star from '../../assets/lessons/twinkle.webp';
+import boat from '../../assets/lessons/boat.webp';
+import farm from '../../assets/lessons/farm.webp';
+import bridge from '../../assets/lessons/bridge.webp';
+import joy from '../../assets/lessons/joy.webp';
+import bells from '../../assets/lessons/bells.webp';
+import { EarGame } from './EarGame';
 import { teacherGiggle, wordHop } from './touchAnswers';
 
 // LEARN — a monster teaches a song, one phrase at a time.
@@ -43,7 +55,7 @@ import { teacherGiggle, wordHop } from './touchAnswers';
 // giggle and sing the note you need next, a hint by ear; tapping a word makes
 // it hop and sing its own note. Neither ever counts as a try.
 
-const HUES: Record<SongPicture, number> = { buns: 28, lamb: 195, star: 245, boat: 205, farm: 125, bridge: 170, joy: 320, bells: 350 };
+const HUES: Record<SongPicture, number> = { buns: 28, lamb: 195, star: 245, boat: 205, farm: 125, bridge: 170, joy: 320, bells: 350, ladder: 240, cave: 184, rocket: 320 };
 const KEYBOARD = ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k'];
 const CHEER_MS = 1300;
 /** A tapped teacher sings at most this often; a tapped word a little more often (a run along the words). */
@@ -56,69 +68,65 @@ const HANDOFF_MS = 450;
 
 export function LearnScreen() {
   const [songId, setSongId] = useState<string | null>(null);
+  const [earGame, setEarGame] = useState(false);
   const song = songId ? findSong(songId) : undefined;
   useEffect(() => () => studio.lessonStop(), []);
-  return song ? <Lesson key={song.id} song={song} onExit={() => setSongId(null)} /> : <SongPicker onPick={setSongId} />;
+  if (earGame) return <EarGame onExit={() => setEarGame(false)} />;
+  return song ? <Lesson key={song.id} song={song} onExit={() => setSongId(null)} /> : <SongPicker onPick={setSongId} onEarGame={() => setEarGame(true)} />;
 }
 
 // ── Picking a song ───────────────────────────────────────────────────────────
 
-function SongPicker({ onPick }: { onPick: (id: string) => void }) {
+const COVERS: Record<SongPicture, string> = { buns, lamb, star, boat, farm, bridge, joy, bells, ladder, cave, rocket };
+
+function SongPicker({ onPick, onEarGame }: { onPick: (id: string) => void; onEarGame: () => void }) {
   const stars = useApp((s) => s.settings.lessonStars);
-  const lessons = ['first-beat', ...TEACH_SONGS.map((song) => song.id)];
-  const total = lessons.reduce((n, id) => n + (stars[id] ?? 0), 0);
+  const total = TEACH_SONGS.reduce((n, song) => n + (stars[song.id] ?? 0), stars['first-beat'] ?? 0);
+  const available = (TEACH_SONGS.length + 1) * 3;
+  const card = (song?: TeachSong) => {
+    const id = song?.id ?? 'first-beat';
+    const title = song?.title ?? 'My first beat';
+    const earned = stars[id] ?? 0;
+    const teacher = MONSTERS[song?.teacher ?? 'boom'].name;
+    return (
+      <button
+        key={id}
+        className={song ? 'lesson-card' : 'lesson-card lesson-first-beat'}
+        data-song={id}
+        data-complete={earned === 3}
+        aria-label={`${title} with ${teacher}. ${earned ? `${earned} of 3 stars.` : 'New!'}`}
+        style={{ '--hue': song ? HUES[song.picture] : 278 } as CSSProperties}
+        onClick={() => song ? onPick(song.id) : void startFirstBeat()}
+      >
+        <span className={song ? 'lesson-cover' : 'lesson-cover first-beat-art'} aria-hidden>
+          <img className="song-art" src={song ? COVERS[song.picture] : drums} width="780" height="520" alt="" draggable={false} />
+        </span>
+        <span className="lesson-card-title">{title}{' '}</span>
+        <span className="lesson-level" aria-hidden>
+          {Array.from({ length: song?.level ?? 1 }, (_, i) => <Icon key={i} name="note" />)}
+          with {teacher}
+        </span>
+        <span className="lesson-card-foot">
+          <Stars count={earned} />
+          <span className="lesson-start" aria-hidden><Icon name="play" /></span>
+        </span>
+      </button>
+    );
+  };
   return (
     <section className="learn" aria-label="Learn a song">
       <header className="learn-head">
         <h1 className="learn-title"><Icon name="note" /> Learn a song</h1>
-        <div className="learn-score" role="img" aria-label={`${total} of ${lessons.length * 3} stars earned`}>
-          <Icon name="star" /> {total} / {lessons.length * 3}
+        <button className="ear-launch" onClick={onEarGame} aria-label="Ear game. Higher or lower?">
+          <Icon name="ear" /> Ear game
+        </button>
+        <div className="learn-score" role="img" aria-label={`${total} of ${available} stars earned`}>
+          <Icon name="star" /> {total} / {available}
         </div>
       </header>
       <div className="lesson-shelf" role="group" aria-label="Songs to learn">
-        <button
-          className="lesson-card lesson-first-beat"
-          data-song="first-beat"
-          aria-label={`My first beat with Boom. ${stars['first-beat'] ? '3 of 3 stars.' : 'New!'}`}
-          onClick={() => void startFirstBeat()}
-        >
-          <span className="first-beat-art" aria-hidden>
-            <MonsterArt kind="boom" />
-          </span>
-          <span className="lesson-card-title">My first beat</span>
-          <span className="lesson-card-foot">
-            <span className="lesson-level" aria-hidden>
-              <Icon name="note" />
-            </span>
-            <Stars count={stars['first-beat'] ?? 0} />
-          </span>
-        </button>
-        {TEACH_SONGS.map((song) => {
-          const earned = stars[song.id] ?? 0;
-          return (
-            <button
-              key={song.id}
-              className="lesson-card"
-              data-song={song.id}
-              aria-label={`${song.title}. ${earned ? `${earned} of 3 stars.` : 'New!'}`}
-              onClick={() => onPick(song.id)}
-            >
-              <span className="lesson-cover" style={{ '--hue': HUES[song.picture] } as CSSProperties} aria-hidden>
-                <SongArt picture={song.picture} hue={HUES[song.picture]} />
-                <MonsterArt kind={song.teacher} />
-              </span>
-              <span className="lesson-card-title">{song.title}</span>
-              <span className="lesson-card-foot">
-                <span className="lesson-level" aria-hidden title="How long">
-                  {Array.from({ length: song.level }, (_, i) => (
-                    <Icon key={i} name="note" />
-                  ))}
-                </span>
-                <Stars count={earned} />
-              </span>
-            </button>
-          );
-        })}
+        {card()}
+        {TEACH_SONGS.map(card)}
       </div>
     </section>
   );

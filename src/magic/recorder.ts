@@ -64,7 +64,7 @@ export function insertRecordedNote(clip: Clip, note: NoteEvent, opts: InsertOpti
     if (slotOf(n) !== slot) return true;
     if (opts.protectedIds.has(n.id)) {
       // Same pass, same slot, same key: it's a double tap / roll collapsing into one slot.
-      return n.step !== note.step;
+      return n.step !== note.step || n.piano !== note.piano;
     }
     if (opts.isDrum) return n.step !== note.step;
     return false;

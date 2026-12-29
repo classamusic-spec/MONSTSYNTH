@@ -1,3 +1,4 @@
+import { trick, wave } from '../monsters/tricks';
 import { LiveBand } from '../monsters/LiveBand';
 import { useRef } from 'react';
 import { useApp } from '../../store/store';
@@ -16,7 +17,7 @@ function WelcomeBand() {
   return (
     <span ref={band} className="welcome-band" aria-hidden>
       {lineUp.map((kind) => (
-        <span className="performer" data-kind={kind} key={kind}>
+        <span className="performer" onPointerEnter={(e) => trick(e.currentTarget)} data-kind={kind} key={kind}>
           <MonsterArt kind={kind} />
         </span>
       ))}
@@ -35,7 +36,7 @@ export function WakeOverlay({ place, onChange }: { place: number; onChange: (ind
         <span className="overture" aria-hidden>
           {[0,1,2,3].map((i) => <i key={i}><Icon name="note" /></i>)}
         </span>
-        <Logo tagline={false} />
+        <Logo dance tagline={false} />
         <WelcomeBand />
         <LiveBand title />
         <span className="wake-btn">
@@ -50,7 +51,11 @@ export function WakeOverlay({ place, onChange }: { place: number; onChange: (ind
             type="button"
             className="world-choice"
             aria-pressed={index === place}
-            onClick={() => onChange(index)}
+            onClick={(e) => {
+              onChange(index);
+              const cast = e.currentTarget.closest('.app')?.querySelector<HTMLElement>('.welcome-band');
+              if (cast) wave(cast);
+            }}
             aria-label={name}
             title={name}
           >

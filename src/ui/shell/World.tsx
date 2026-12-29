@@ -1,3 +1,4 @@
+import { Resonance } from './Resonance';
 import { useRef } from 'react';
 import { updateSettings } from '../../store/actions';
 import { useApp } from '../../store/store';
@@ -68,6 +69,7 @@ export function World({ place }: { place: number }) {
   return (
     <div className="world" aria-hidden>
       {locations.map(({ id }, index) => <div className={`vista vista-${id}`} data-active={index === place} key={id} />)}
+      <Resonance world={locations[place].id} />
       <Wildlife key={place} world={locations[place].id} />
       <div className="fireflies">
         {Array.from({ length: 24 }, (_, i) => (

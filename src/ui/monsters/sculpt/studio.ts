@@ -1,5 +1,6 @@
 import { ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import type { MonsterKind } from '../../../model/types';
+import type { Motion } from './animation';
 
 export interface Pose {
   /** Elapsed seconds. Sing and blink are independent envelopes in [0, 1]. */
@@ -13,6 +14,7 @@ export interface Pose {
   y: number;
   reduced: boolean;
   world?: 'valley' | 'reef' | 'canyon';
+  motion?: Motion;
 }
 
 export interface Design {
@@ -79,7 +81,7 @@ const fragmentShader = /* glsl */ `
   uniform vec4 eye, smile, palms;
   uniform vec3 iris, sky, bounce;
   uniform vec2 blush, look;
-  uniform float note, lid, laugh, sleep;
+  uniform float note, lid, laugh, sleep, vowel;
   uniform int kind;
   const int BLOOP=0, BOOM=1, GRUMBLE=2, SPARK=3, PUFF=4, MIMIC=5;
 
@@ -182,16 +184,17 @@ const fragmentShader = /* glsl */ `
   #ifdef FACE
     vec3 mouth(vec3 skin) {
       float open = max(note,laugh);
-      float w = smile.y * (1. - .12*note + .08*laugh);
-      float h = (smile.z + smile.w*open)*(1.-sleep);
+      float w = smile.y * (1. - .12*note + .08*laugh) * (1.-.51*vowel);
+      float h = (smile.z + smile.w*max(open,.876*vowel))*(1.-sleep);
       float x = abs(P.x)/w;
       float y = smile.x - P.y;
       float bend = min(.054,w*.186)*(1.-x*x);
       // A small crooked grin and dimples lift the corner above a full jaw.
       if (kind == MIMIC || kind == BLOOP) bend += .019*P.x/w;
       bend -= .027*note*max(0.,1.-x*x);
-      float top = bend;
-      float bottom = bend + h*sqrt(max(.0,1.-x*x));
+      float curve = sqrt(max(.0,1.-x*x));
+      float top = mix(bend,.026+.48*h*(1.-curve),vowel);
+      float bottom = top + h*curve;
       if (sleep > .5) {
         return mix(skin,vec3(.135,.066,.151),fill(length(vec2(max(0.,abs(P.x)-w),y-bend-.038))-.011));
       }
@@ -219,8 +222,9 @@ const fragmentShader = /* glsl */ `
         tooth = roundBox(vec2((abs(x-.375)-.19)*w,y-top),vec2(.048,.076),.022);
       }
       vec3 enamel = mix(vec3(.73,.66,.8),vec3(1.,1.,.97),smoothstep(-.009,.027,y-top));
-      c *= .77+.23*smoothstep(.0,.022,tooth);
-      c = mix(c,enamel,fill(tooth));
+      float visible = 1.-smoothstep(.31,.76,vowel);
+      c *= 1.-.23*visible*(1.-smoothstep(.0,.022,tooth));
+      c = mix(c,enamel,fill(tooth)*visible);
       c = mix(c,vec3(.17,.035,.13),.75*smoothstep(-.013,.0,edge));
       return mix(lip,c,fill(edge-.008));
     }
@@ -374,6 +378,7 @@ export function makeStudio(kind: MonsterKind, design: Design) {
     lid: { value: 0 },
     pulse: { value: 0 },
     motion: { value: 0 },
+    vowel: { value: 0 },
     sleep: { value: 0 },
     laugh: { value: 0 },
   };
@@ -400,6 +405,7 @@ export function makeStudio(kind: MonsterKind, design: Design) {
       uniforms.look.value.set(p.x, p.y);
       uniforms.pulse.value = p.reduced || p.sleeping ? 0 : p.time;
       uniforms.motion.value = p.reduced ? 0 : p.sing;
+      uniforms.vowel.value = p.happy ? 0 : p.motion?.round ?? 0;
       uniforms.note.value = p.sing;
       uniforms.lid.value = p.blink;
       uniforms.sleep.value = Number(p.sleeping);

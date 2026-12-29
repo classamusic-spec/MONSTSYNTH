@@ -1,3 +1,4 @@
+import { MONSTERS } from '../model/monsters';
 import type { NoteRequest } from '../audio/engine';
 import { TICK_PAD } from '../audio/voices/drums';
 import { chordSteps, mimicSemitones, stepToMidi } from '../magic/scales';
@@ -10,6 +11,7 @@ export interface Expression {
   tone?: number;
   size?: number;
   bend?: number;
+  piano?: number;
 }
 
 export function noteRequest(
@@ -20,6 +22,12 @@ export function noteRequest(
   expr: Expression,
 ): NoteRequest {
   const base = { channelId, vel: expr.vel, tone: expr.tone ?? 0, size: expr.size ?? 0, bend: expr.bend ?? 0, pad: 0 };
+  // Chromatic keys play one exact note, even on the chord instrument.
+  // Mimic's original sample sits on E, the third natural key.
+  if (expr.piano !== undefined && monster !== 'boom') {
+    return { ...base, midi: [MONSTERS[monster].baseMidi + expr.piano],
+      bend: base.bend + (monster === 'mimic' ? expr.piano - 4 : 0) };
+  }
   switch (monster) {
     case 'boom':
       // Boom's eight drums only: a stored step can be up to 15, and the next pad is the metronome's tick.

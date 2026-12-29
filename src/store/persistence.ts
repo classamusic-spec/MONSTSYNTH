@@ -23,12 +23,12 @@ export async function loadProject(id: string): Promise<Project | null> {
   return migrateProject(await idbGet('projects', id));
 }
 
-export async function saveProjectNow(p: Project): Promise<void> {
-  await idbPut('projects', p.id, p);
+export async function saveProjectNow(p: Project): Promise<boolean> {
+  return idbPut('projects', p.id, p);
 }
 
-export async function deleteProject(id: string): Promise<void> {
-  await idbDelete('projects', id);
+export async function deleteProject(id: string): Promise<boolean> {
+  return idbDelete('projects', id, true);
 }
 
 export async function listProjects(): Promise<ProjectMeta[]> {
@@ -46,7 +46,9 @@ const sessionSamples = new Set<string>();
 
 export async function saveSample(id: string, blob: Blob): Promise<void> {
   sessionSamples.add(id);
-  await idbPut('samples', id, blob);
+  // WebKit can refuse Blob writes even when IndexedDB is otherwise working.
+  // All Mimic takes are WAV. Store the exact bytes and read legacy Blobs too.
+  await idbPut('samples', id, await blob.arrayBuffer());
 }
 
 export function samplesSavedThisSession(): ReadonlySet<string> {
@@ -54,7 +56,8 @@ export function samplesSavedThisSession(): ReadonlySet<string> {
 }
 
 export async function loadSample(id: string): Promise<Blob | undefined> {
-  return idbGet<Blob>('samples', id);
+  const stored = await idbGet<Blob | ArrayBuffer>('samples', id);
+  return stored instanceof ArrayBuffer ? new Blob([stored], { type: 'audio/wav' }) : stored;
 }
 
 export async function deleteSample(id: string): Promise<void> {
@@ -93,7 +96,7 @@ export function flushSave(): Promise<void> {
   if (!p) return inflight;
   inflight = inflight
     .then(() => saveProjectNow(p))
-    .then(() => listeners.forEach((l) => l(p)))
+    .then((saved) => { if (saved) listeners.forEach((l) => l(p)); })
     .catch(() => {
       /* storage full or blocked: keep playing, try again on the next change */
     });

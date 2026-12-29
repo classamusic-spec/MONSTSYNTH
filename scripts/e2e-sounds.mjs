@@ -21,7 +21,7 @@ try {
   const hat = page.locator('.tool-costume:visible');
   const picker = page.locator('.sound-picker');
   const cards = picker.locator('.sound-card');
-  const active = picker.locator('[aria-pressed=true]');
+  const active = picker.locator('.sound-card[aria-pressed=true]');
   const done = picker.getByRole('button', { name: 'Done' });
   const state = () => page.evaluate(() => {
     const { project, selectedTrackId, past, transport } = window.__monster.getState();
@@ -78,7 +78,7 @@ try {
     const before = await state();
     await opener.tap();
     const count = await cards.count();
-    assert.equal(count, i === 1 ? 5 : 4);
+    assert.equal(count, i === 1 ? 7 : 6);
     assert.equal(await picker.locator('.monster-svg').count(), count);
     const costumes = picker.locator('[data-costume]');
     assert.equal(await costumes.count(), count - 1);
@@ -100,8 +100,22 @@ try {
     total += count;
     await done.tap();
   }
-  assert.equal(total, 25);
-  console.log('PASS  All 25 costumes keep the original clips, effects, voice sample and transport');
+  assert.equal(total, 37);
+  console.log('PASS  All 37 costumes keep the original clips, effects, voice sample and transport');
+
+  await opener.tap();
+  const dry = await state();
+  for (const name of ['Pulse', 'Orbit', 'Shimmer']) {
+    const button = picker.getByRole('button', { name, exact: true });
+    await button.tap();
+    assert.equal(await button.getAttribute('aria-pressed'), 'true');
+    const wet = await state();
+    assert.deepEqual(wet.track, { ...dry.track, fx: { ...dry.track.fx, motion: name.toLowerCase() } });
+  }
+  await done.tap();
+  await page.evaluate(() => window.__monster.studio.undo());
+  assert.deepEqual(await state(), dry);
+  console.log('PASS  Motion effects retain the recording and undo independently of costume changes');
 
   await page.keyboard.press('1');
   await page.locator('.t-rec').tap();

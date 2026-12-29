@@ -253,7 +253,7 @@ export class AudioEngine {
     // No recording yet: Mimic sings "la" with its formant voice. Its costume moves it
     // by whole octaves only (singerTranspose), so it stays in key (glides keep the
     // transposition too). A recording keeps the costume's own interval above.
-    return new SynthVoice(req.channelId, host, MIMIC_SINGER, req, when, sequenced, durSec, singerTranspose(patch.semis));
+    return new SynthVoice(req.channelId, host, patch.singer ?? MIMIC_SINGER, req, when, sequenced, durSec, singerTranspose(patch.semis));
   }
 
   /** A live note from a finger. Returns a handle for noteOff / glides. */

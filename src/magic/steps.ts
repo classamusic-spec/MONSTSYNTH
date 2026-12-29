@@ -315,7 +315,19 @@ export function moveCell(clip: Clip, col: number, fromStep: number, toStep: numb
   const to = Math.max(0, Math.min(maxStep, Math.round(toStep)));
   const inCol = (n: NoteEvent) => cellOf(n.beat, lengthBeats).col === col;
   if (to === fromStep || !clip.notes.some((n) => n.step === fromStep && inCol(n))) return clip;
-  const notes = clip.notes.filter((n) => n.step !== to || !inCol(n)).map((n) => (n.step === fromStep && inCol(n) ? { ...n, step: to } : n));
+  // Moving to a named scale lane explicitly retunes that bead. Multiple
+  // piano notes at the same instant must not trigger the destination twice.
+  const movedAt = new Set<number>();
+  const notes = clip.notes.flatMap((n) => {
+    if (!inCol(n)) return [n];
+    if (n.step === to) return [];
+    if (n.step !== fromStep) return [n];
+    if (movedAt.has(n.beat)) return [];
+    movedAt.add(n.beat);
+    const moved = { ...n, step: to };
+    delete moved.piano;
+    return [moved];
+  });
   return { ...clip, notes };
 }
 
@@ -357,13 +369,14 @@ export function snapNotes(
   });
   const key = (n: NoteEvent) => Math.round(n.beat * 3000);
   // Same key, same slot: keep the loudest (on a tie, the newer one).
+  const slot = (n: NoteEvent) => `${n.piano === undefined ? 's' + n.step : 'p' + n.piano}@${key(n)}`;
   const best = new Map<string, number>();
   snapped.forEach((n, i) => {
-    const k = `${n.step}@${key(n)}`;
+    const k = slot(n);
     const j = best.get(k);
     if (j === undefined || n.vel >= snapped[j].vel) best.set(k, i);
   });
-  const merged = snapped.filter((n, i) => best.get(`${n.step}@${key(n)}`) === i);
+  const merged = snapped.filter((n, i) => best.get(slot(n)) === i);
   // Per-slot cap: the newest notes stay.
   const count = new Map<number, number>();
   for (const n of merged) count.set(key(n), (count.get(key(n)) ?? 0) + 1);

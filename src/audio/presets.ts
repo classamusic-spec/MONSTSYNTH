@@ -80,6 +80,8 @@ export interface VoicePatch {
   kind: 'voice';
   semis: number;
   robot: number;
+  /** Optional alternate timbre when no sample has been recorded. */
+  singer?: SynthPatch;
   gain: number;
 }
 
@@ -89,6 +91,20 @@ const env = (a: number, d: number, s: number, r: number): Env => ({ a, d, s, r }
 
 export const PATCHES: Record<string, Patch> = {
   // ── Bloop · lead synth ────────────────────────────────────────────────────
+  'pixel-pipe': {
+    kind: 'synth',
+    oscs: [{ wave: 'square', gain: 0.32 }, { wave: 'triangle', semi: 12, gain: 0.4 }],
+    filter: { type: 'lowpass', cutoff: 1700, q: 1, env: 2, keyTrack: 0.4 },
+    fenv: env(0.002, 0.09, 0.08, 0.08), aenv: env(0.005, 0.12, 0.52, 0.08),
+    pitchEnv: { semis: 12, time: 0.023 }, glide: 0.015, gain: 0.39,
+  },
+  'honey-reed': {
+    kind: 'synth',
+    oscs: [{ wave: 'table', table: 'hollow', gain: 0.72 }, { wave: 'sawtooth', cents: 4, gain: 0.12 }],
+    filter: { type: 'lowpass', cutoff: 1050, q: 2, env: 1.4, keyTrack: 0.8 },
+    fenv: env(0.12, 0.24, 0.6, 0.19), aenv: env(0.055, 0.32, 0.86, 0.21),
+    noise: 0.021, vibrato: { rate: 4.7, cents: 21, delay: 0.14 }, glide: 0.12, gain: 0.32,
+  },
   'bubble-lead': {
     kind: 'synth',
     oscs: [
@@ -161,6 +177,20 @@ export const PATCHES: Record<string, Patch> = {
   },
 
   // ── Grumble · bass ────────────────────────────────────────────────────────
+  'velvet-sub': {
+    kind: 'synth',
+    oscs: [{ wave: 'sine', gain: 0.68 }, { wave: 'triangle', semi: 12, gain: 0.28 }],
+    filter: { type: 'lowpass', cutoff: 350, q: 1, env: 1, keyTrack: 0.45 },
+    fenv: env(0.04, 0.28, 0.7, 0.35), aenv: env(0.018, 0.38, 0.82, 0.32),
+    pitchEnv: { semis: -12, time: 0.15 }, glide: 0.17, gain: 0.41,
+  },
+  'frog-pluck': {
+    kind: 'synth',
+    oscs: [{ wave: 'sawtooth', gain: 0.45 }, { wave: 'square', semi: -12, gain: 0.23 }],
+    filter: { type: 'lowpass', cutoff: 260, q: 9, env: 3.4, keyTrack: 0.25 },
+    fenv: env(0.04, 0.16, 0.16, 0.14), aenv: env(0.006, 0.4, 0.07, 0.17),
+    pitchEnv: { semis: -5, time: 0.065 }, drive: 0.24, glide: 0.04, gain: 0.29,
+  },
   'big-belly-bass': {
     kind: 'synth',
     oscs: [
@@ -221,6 +251,15 @@ export const PATCHES: Record<string, Patch> = {
   },
 
   // ── Spark · bells & plucks ────────────────────────────────────────────────
+  'sun-marimba': {
+    kind: 'bell', ratio: 4, index: 1.4, indexEnd: 0.015, indexDecay: 0.046,
+    aenv: env(0.002, 0.32, 0, 0.16), pitchEnv: { semis: 1.5, time: 0.02 },
+    filter: { cutoff: 2200, q: 0.55, env: 1.7, decay: 0.06 }, gain: 0.32,
+  },
+  'orbit-chimes': {
+    kind: 'bell', ratio: 1.41, index: 2.6, indexEnd: 0.13, indexDecay: 0.48,
+    aenv: env(0.025, 1.35, 0, 0.65), shimmer: { ratio: 3.012, gain: 0.2, decay: 0.72 }, gain: 0.21,
+  },
   'star-bells': {
     kind: 'bell',
     ratio: 3.5,
@@ -265,6 +304,20 @@ export const PATCHES: Record<string, Patch> = {
   },
 
   // ── Puff · pads (always chords) ───────────────────────────────────────────
+  'sea-organ': {
+    kind: 'synth', chord: true,
+    oscs: [{ wave: 'table', table: 'organ', gain: 0.7 }, { wave: 'sine', semi: -12, gain: 0.24 }],
+    filter: { type: 'lowpass', cutoff: 3150, q: 0.7, env: 0.5, keyTrack: 0.25 },
+    fenv: env(0.02, 0.35, 0.5, 0.25), aenv: env(0.018, 0.18, 0.82, 0.17),
+    vibrato: { rate: 5.2, cents: 9, delay: 0.1 }, glide: 0.015, gain: 0.36,
+  },
+  'pink-strings': {
+    kind: 'synth', chord: true,
+    oscs: [{ wave: 'sawtooth', cents: -5, gain: 0.36 }, { wave: 'sawtooth', cents: 5, gain: 0.36 }, { wave: 'triangle', semi: 12, gain: 0.1 }],
+    filter: { type: 'lowpass', cutoff: 1600, q: 1.3, env: 1.5, keyTrack: 0.4 },
+    fenv: env(0.19, 0.5, 0.32, 0.95), aenv: env(0.13, 0.6, 0.82, 1.05),
+    vibrato: { rate: 5.8, cents: 15, delay: 0.3 }, glide: 0.06, gain: 0.31,
+  },
   'cloud-nap': {
     kind: 'synth',
     oscs: [
@@ -326,12 +379,34 @@ export const PATCHES: Record<string, Patch> = {
   },
 
   // ── Boom · drum kits ──────────────────────────────────────────────────────
+  'thunder-kit': { kind: 'drums', tune: -5, decay: 1.47, tone: -0.15, drive: 0.63, metal: 0.16, gain: 0.88 },
+  'popcorn-kit': { kind: 'drums', tune: 8, decay: 0.39, tone: 0.36, drive: 0.08, metal: 0, gain: 1.04 },
   'stompy-kit': { kind: 'drums', tune: 0, decay: 1, tone: 0.1, drive: 0.25, metal: 0, gain: 1 },
   'pillow-drums': { kind: 'drums', tune: -3, decay: 0.85, tone: -0.7, drive: 0, metal: 0, gain: 1.15 },
   'robot-beats': { kind: 'drums', tune: 2, decay: 0.65, tone: 0.4, drive: 0.6, metal: 0.2, gain: 0.85 },
   'tin-can-band': { kind: 'drums', tune: 6, decay: 0.6, tone: 0.7, drive: 0.3, metal: 1, gain: 0.8 },
 
   // ── Mimic · voice ─────────────────────────────────────────────────────────
+  'mimic-sprite': {
+    kind: 'voice', semis: 12, robot: 0.18, gain: 0.6,
+    singer: {
+      kind: 'synth', formant: true,
+      oscs: [{ wave: 'table', table: 'organ', gain: 0.84 }, { wave: 'sine', gain: 0.17 }],
+      filter: { type: 'lowpass', cutoff: 5200, q: 1, env: 0, keyTrack: 0 },
+      fenv: env(0.01, 0.21, 0.9, 0.12), aenv: env(0.012, 0.22, 0.5, 0.2),
+      pitchEnv: { semis: 5, time: 0.09 }, vibrato: { rate: 7.5, cents: 27, delay: 0.07 }, glide: 0.055, gain: 0.44,
+    },
+  },
+  'mimic-ghost': {
+    kind: 'voice', semis: -5, robot: 0.58, gain: 0.6,
+    singer: {
+      kind: 'synth', formant: true, noise: 0.09,
+      oscs: [{ wave: 'sawtooth', cents: -13, gain: 0.46 }, { wave: 'triangle', cents: 13, gain: 0.46 }],
+      filter: { type: 'lowpass', cutoff: 3300, q: 0.6, env: 0.1, keyTrack: 0 },
+      fenv: env(0.03, 0.4, 0.6, 0.55), aenv: env(0.08, 0.35, 0.76, 0.72),
+      pitchEnv: { semis: -7, time: 0.27 }, vibrato: { rate: 3.7, cents: 54, delay: 0.12 }, glide: 0.22, gain: 0.59,
+    },
+  },
   'mimic-me': { kind: 'voice', semis: 0, robot: 0, gain: 0.6 },
   'mimic-chipmunk': { kind: 'voice', semis: 7, robot: 0, gain: 0.55 },
   'mimic-giant': { kind: 'voice', semis: -9, robot: 0, gain: 0.65 },

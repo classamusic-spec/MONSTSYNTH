@@ -155,7 +155,7 @@ export const DRUM_LANE: GridLane = {
 
 /** Everything a row draws, as a string (cheap to compare). */
 export function rowSignature(cells: CellView[]): string {
-  return cells.map((c) => `${c.state}${c.subs.join('')}:${c.vel.toFixed(2)}`).join('|');
+  return cells.map((c) => `${c.state}${c.subs.join('')}:${c.vel.toFixed(2)}${c.held ? 'h' : ''}`).join('|');
 }
 
 /**

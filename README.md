@@ -19,14 +19,16 @@ Choose a world on the title screen, then tap **Let's play!** to unlock sound. Th
 
 * **Jam** adds drums and bass from the groove collection to available empty parts, leaving your selected monster free to play. Use Undo to take the backing out in one step.
 * **The planet button** moves the stage between Echo Valley, Bubble Reef and Crystal Canyon. **The speaker** toggles sound within the parent-set ceiling.
-* **The sound panel** cycles the selected monster's patches. The arrow opens its sound gallery. Tap any costume to audition that sound and choose Done to keep playing. Holding the hat or pressing Alt+Down also opens the gallery. The small monster buttons change effects. Tap a loop badge to let a performer sleep.
-* **Learn** has slow replay. **Paint** auditions your brush. **Songs** has shortcuts to new songs, saved work and demos.
+* **The sound panel** cycles the selected monster's patches. The arrow opens its sound gallery. Tap any costume to audition that sound and choose Done to keep playing. Holding the sound portrait or pressing Alt+Down also opens the gallery. The small monster buttons change effects. In the gallery, **Motion FX** adds Pulse (tremolo), Orbit (stereo movement) or Shimmer (chorus) to a single performer. Tap a loop badge to let a performer sleep.
+* **Monster Piano** sits to the left of the keys. Pick a melody monster and tap Piano to play all 13 pitches from C to C. The upper keys have eyes. Play them on a keyboard with A W S E D F T G Y H U J K. Tap Pads to return to the scale. Boom always keeps the drum pads. Beat Hop groups nearby pitches into eight rows. Recording, playback and WAV export keep the original pitches. Moving a bead to a scale row retunes it.
+* **The stage** follows the music. Tap a monster for its signature move or tap the moon in the sky to have the band perform together. Watch for ripples under the drums and lights following the melody.
+* **Learn** has 11 songs, slow replay, the *My first beat* tutorial and a five-round **Ear game**. Listen to two notes and choose whether the second went higher or lower. **Paint** auditions your brush. **Songs** has shortcuts to new songs, saved work and demos.
 * **Parent Space** opens by holding the corner moon and star together for three seconds. Mouse and keyboard users can activate either corner and answer the multiplication question.
 
 ## Features
 
 * **Monster Lab**: every monster on one stage. Touch a monster to play it and put it on the 8 big keys. Squish it: drag up and down for pitch, sideways for Dark ↔ Sparkly, hold for sustain or a roll, shake for wobble, pinch to squish or stretch.
-* **Four core monsters**: Bloop (lead), Boom (drums), Grumble (bass), Spark (bells). **Puff** (pads) and **Mimic** (voice sampler) join through *Add Monster*. There are 25 synthesised sounds, and each one is a monster costume.
+* **Four core monsters**: Bloop (lead), Boom (drums), Grumble (bass), Spark (bells). **Puff** (pads) and **Mimic** (voice sampler) join through *Add Monster*. There are 37 sound presets, and each one is a monster costume.
 * **Monster Magic**: scale locking (pentatonic by default), soft quantisation (drums snap exactly onto the beat), "first note is the downbeat" looping, replace-don't-pile-up overdubs, auto-stop, and automatic song arrangement.
 * **Loops**: record, play, stop and undo. Every monster shares one clock, so loops always line up.
 * **Beat Hop**: flip the Lab's keys over into a grid of stepping stones and tap a beat for Boom, one column per beat. The first stone starts the loop from its own beat, every stone is heard exactly on the beat, a swipe paints a row, the *Surprise* wand stamps ready-made grooves, and a magnet tidies any loop onto the beat in one tap. Stones stay finger-sized on every screen (extra drums fold behind a *+N* chip and keep playing). Always one tap away: the *Beats* button in the dock (between Lab and Blocks), the labelled flip button beside the keys, or the *Make a beat* card on the Songs shelf.
@@ -37,12 +39,12 @@ Choose a world on the title screen, then tap **Let's play!** to unlock sound. Th
 * **Musical sky**: tap the night sky in the Lab to ring twinkly bells (higher up is higher), sweep for a run, and tap the moon for a wink and a big soft bell. Nothing is recorded.
 * **Costume poof**: a new costume arrives in a puff of smoke with its hat dropping on; Chomper visibly chomps every note.
 * **Sound Painting**: draw music. Colour picks the monster, height is pitch, and left-to-right is time.
-* **Learn**: a monster teaches eight classic songs (Hot Cross Buns, Mary Had a Little Lamb, Twinkle Twinkle, Row Row Row Your Boat, Old MacDonald, London Bridge, Ode to Joy, Jingle Bells). It sings a phrase, then the next key glows and a hand points at it; children play back at their own pace. Wrong keys still make music. *Magic help* (any key plays the right note) is on for Little Monsters. Finish for stars, hear it with the band, or keep it as a song in Monster Blocks. Tap the teacher for a hint (it sings the next note) or a word to hear it; a perfect run earns three stars even with *Magic help* on (help only counts when it fixed a wrong key).
+* **Learn**: a monster teaches eight classic songs (Hot Cross Buns, Mary Had a Little Lamb, Twinkle Twinkle, Row Row Row Your Boat, Old MacDonald, London Bridge, Ode to Joy, Jingle Bells) and three original exercises (Cloud Ladder, Glow Cave, Rocket Hop). It sings a phrase, then the next key glows and a hand points at it; children play back at their own pace. Wrong keys still make music. *Magic help* (any key plays the right note) is on for Little Monsters. Finish for stars, hear it with the band, or keep it as a song in Monster Blocks. Tap the teacher for a hint (it sings the next note) or a word to hear it; a perfect run earns three stars even with *Magic help* on (help only counts when it fixed a wrong key).
 * **Effect buddies**: Echo (delay), Gloop (reverb), Chomper (crunch) and Wiggle (wobble). Each one is animated on the monster.
 * **Two modes**: *Little Monster* (3–5, all six friends can join the stage) and *Monster Maker* (6–10, adds speed, mood, more pads and effects, redo, solo and names).
 * **My Songs**: a shelf of song pictures. It autosaves; there is never a save dialog.
 * **Parent Space**: hold ☾ and ★ in the corners for 3 s. It has age mode, a volume ceiling, microphone permission, motion, contrast and hint settings, an optional play-time limit, song management, WAV export and privacy information.
-* **Safe by design**: no accounts, ads, purchases, chat, tracking or network calls. Everything stays on the device. It installs as an offline PWA.
+* **Local play** keeps songs and microphone samples in this browser. The app downloads its files on first visit and can then run offline. Save WAV copies of favourite songs in Parent Space before clearing browser data.
 
 ## Quick start
 
@@ -74,7 +76,9 @@ node scripts/touch-check.mjs        # real touch events, first-tap audio unlock,
 node scripts/audio-levels.mjs       # offline-render every preset, report peak/RMS, worst-case mix
 node scripts/e2e-jam.mjs            # Jam, meter, undo, voice and storage recovery
 node scripts/e2e-places.mjs         # Paint, songs, Blocks, slow playback and settings
-node scripts/e2e-sounds.mjs         # the 25 presets, sample safety, keyboard and touch
+node scripts/e2e-sounds.mjs         # the 37 presets, sample safety, keyboard and touch
+node scripts/e2e-storage.mjs        # quota failures, atomic deletion and cancelled sharing
+node scripts/e2e-piano.mjs          # chromatic keys, chord persistence, playback and drums
 node scripts/e2e-world.mjs          # live WebGL and baked poses, worlds and key expression
 WEBKIT=1 node scripts/e2e-world.mjs # native WebKit with WebGL 2
 node scripts/soak.mjs               # a minute of looping + tapping: bounded voices, flat memory
@@ -85,7 +89,7 @@ On iPad or Android: open the dev or preview URL in Safari/Chrome, then *Add to H
 
 ## Character art and distribution
 
-The splash, Lab and lesson teacher each use one shared canvas when active. The models and shaders are in `src/ui/monsters/sculpt`. DOM controls own the touches. `renderBand.ts` places the models using the same transforms, and drives singing from the studio note bus. If WebGL 2 is unavailable, lost or limited to slow software rendering, the app animates four local poses per character. Shelf art also uses these poses. The picker uses smaller renders of the costumed rigs in idle and singing poses. CSS lights and animated visitors share the palette of the three shader environments.
+The dancing letters are built from the paths in `src/ui/shell/lettering.ts`. The title uses the band's 3D renderer with an animated SVG fallback. The splash, Lab and lesson teacher each use one shared canvas when active. The models and shaders are in `src/ui/monsters/sculpt`. DOM controls own the touches. `renderBand.ts` places the models using the same transforms, and drives singing from the studio note bus. If WebGL 2 is unavailable, lost or limited to slow software rendering, the app animates four local poses per character. Shelf art also uses these poses. The picker uses smaller renders of the costumed rigs in idle and singing poses. CSS lights and animated visitors share the palette of the three shader environments.
 
 After changing the models, run `node scripts/render-portraits.mjs` with the dev server at its default address, followed by `node scripts/icons.mjs`. Inspect the cast with and without acceleration. Keep the generated WebP and icon files under version control for offline use.
 

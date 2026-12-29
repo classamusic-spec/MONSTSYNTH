@@ -1,5 +1,6 @@
+import { editorStep, PIANO_ROW } from '../../magic/piano';
 import { LiveBand } from '../monsters/LiveBand';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { audibleTracks } from '../../magic/sequence';
 import { ALL_MONSTERS, surfaceSize } from '../../model/monsters';
 import { trackHasLoop } from '../../model/project';
@@ -47,6 +48,15 @@ export function LabScreen() {
   const selectedId = useApp((s) => s.selectedTrackId);
   const face = useApp(labFace);
   const selected = tracks.find((t) => t.id === selectedId) ?? tracks[0];
+  const [piano, setPiano] = useState(() => {
+    try { return localStorage.getItem('monster-synth.keyboard') === 'piano'; }
+    catch { return false; }
+  });
+  function toggleLayout() {
+    setPiano(!piano);
+    try { localStorage.setItem('monster-synth.keyboard', piano ? 'pads' : 'piano'); }
+    catch { /* A private window can still switch layouts. */ }
+  }
   const full = tracks.length >= ALL_MONSTERS.length;
   const stageRef = useRef<HTMLDivElement>(null);
   useLookAt(stageRef);
@@ -83,12 +93,14 @@ export function LabScreen() {
         if (!e.repeat && canGrid(track, s.project.loopBeats)) setLabView(labFace(s) === 'grid' ? 'keys' : 'grid');
         return;
       }
-      const idx = KEY_ROW.indexOf(key);
+      const chromatic = piano && track.monster !== 'boom' && labFace(s) === 'keys';
+      const idx = (chromatic ? PIANO_ROW : KEY_ROW).indexOf(key);
       // Only the keys on screen play (Little mode shows six drums: J and K rest).
-      if (idx >= 0 && idx < surfaceSize(track.monster, s.settings.ageMode)) {
+      if (idx >= 0 && idx < (chromatic ? PIANO_ROW.length : surfaceSize(track.monster, s.settings.ageMode))) {
         e.preventDefault();
         if (e.repeat || held.has(key)) return;
-        const id = studio.press(track.id, idx, { vel: 0.85 }, { at: e.timeStamp });
+        const step = chromatic ? editorStep(idx, s.project.scale, s.project.key) : idx;
+        const id = studio.press(track.id, step, { vel: 0.85, piano: chromatic ? idx : undefined }, { at: e.timeStamp });
         if (id >= 0) {
           const button = stageRef.current?.parentElement?.querySelectorAll<HTMLButtonElement>('.keys .key')[idx];
           if (button) button.dataset.keyboard = 'true';
@@ -134,7 +146,7 @@ export function LabScreen() {
       window.removeEventListener('blur', releaseHeld);
       releaseHeld();
     };
-  }, []);
+  }, [piano]);
 
   return (
     <section className="lab" data-view={face} aria-label="Monster Lab">
@@ -157,7 +169,7 @@ export function LabScreen() {
           <span>{full ? 'Friends' : 'Add'}</span>
         </button>
       </div>
-      {face === 'grid' ? <StepGrid key={selected.id} track={selected} /> : <PlaySurface track={selected} />}
+      {face === 'grid' ? <StepGrid key={selected.id} track={selected} /> : <PlaySurface track={selected} piano={piano && selected.monster !== 'boom'} toggleLayout={toggleLayout} />}
     </section>
   );
 }

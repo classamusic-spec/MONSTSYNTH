@@ -37,6 +37,21 @@ describe('song lessons', () => {
     }
   });
 
+  it('teaches steps, echoes and skips through the three original songs', () => {
+    const lesson = (id: string) => TEACH_SONGS.find((song) => song.id === id)!;
+    const steps = (id: string) => songNotes(lesson(id)).map((note) => note.step);
+    const ladder = steps('cloud-ladder');
+    expect(Math.max(...ladder)).toBe(4);
+    expect(ladder.every((step, i) => !i || Math.abs(step - ladder[i - 1]) <= 1)).toBe(true);
+    for (const { notes } of lesson('glow-cave').phrases) {
+      expect(notes.slice(3)).toEqual(notes.slice(0, 3).map(([beat, ...rest]) => [beat + 4, ...rest]));
+    }
+    const rocket = steps('rocket-hop');
+    expect(rocket).toContain(7);
+    expect(rocket.slice(-3)).toEqual([4, 2, 0]);
+    expect(new Set(TEACH_SONGS.map((song) => song.picture)).size).toBe(TEACH_SONGS.length);
+  });
+
   it('song ids are unique', () => {
     expect(new Set(TEACH_SONGS.map((s) => s.id)).size).toBe(TEACH_SONGS.length);
   });

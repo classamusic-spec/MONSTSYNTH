@@ -1,0 +1,206 @@
+/* Listen to the band. Three albums across on bigger shelves, paired
+   on phones. Each cover is one large target, including the title and art. */
+.song-group.song-demos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.song-demos .song-demo {
+  --glint: #ffe895;
+  --night: #391852;
+  --sky: url('../../assets/valley.webp');
+  --lead: 27%;
+  --landmark: 73%;
+  height: clamp(162px, min(27cqw, 31.5dvh), 320px);
+  padding: 0;
+  border: 2px solid color-mix(in srgb, var(--glint) 65%, #54407c);
+  background: var(--night);
+  box-shadow: 0 4px 0 #0b0a2b, 0 9px 16px #0604238c;
+}
+.song-demos .demo-portrait {
+  border-radius: calc(var(--cover-edge) - 2px);
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  isolation: isolate;
+}
+.song-demo .demo-portrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 3px 1px #ffffff52, inset 0 -4px 0 #05041535;
+}
+.song-demo .album-stage {
+  flex: 1;
+  container-type: size;
+  position: relative;
+  isolation: isolate;
+}
+.song-demo .portrait-sky {
+  overflow: hidden;
+  background: var(--light), var(--sky) center / cover;
+}
+.song-demo .portrait-sky::after {
+  inset: 0;
+  border-radius: 0;
+  height: auto;
+  background: radial-gradient(ellipse at 50% 45%, transparent 50%, #19063752),
+    linear-gradient(transparent 65%, var(--night));
+  box-shadow: none;
+}
+.song-demo .demo-scenery {
+  width: 55%;
+  height: 75%;
+  inset: 0 auto auto var(--landmark);
+  translate: -50%;
+  filter: drop-shadow(0 3px 3px #0a04345e);
+}
+.song-demo .portrait-cluster {
+  display: block;
+  inset: 0;
+}
+.song-demo .portrait-cluster > .portrait-monster {
+  position: absolute;
+  bottom: 0;
+  left: var(--lead);
+  translate: -50%;
+  width: min(54cqw, 99cqh);
+  margin: 0;
+  filter: drop-shadow(0 5px 3px #0e103d6b) drop-shadow(0 0 7px #ffffff5c);
+}
+.song-demo .portrait-cluster > .portrait-monster .monster-svg { rotate: var(--tilt, -7deg); }
+.song-demo .album-trio {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  position: absolute;
+  width: 50%;
+  bottom: 3%;
+  left: var(--landmark);
+  translate: -50%;
+  filter: drop-shadow(0 3px 2px #10082888);
+}
+.song-demo .album-trio .portrait-monster {
+  width: min(18cqw, 35cqh);
+  margin-inline: -1cqw;
+}
+.song-demo .album-trio .portrait-monster:nth-child(2) { transform: translateY(-10%); }
+.song-demo .album-trio .portrait-monster:first-child .monster-svg { rotate: -6deg; }
+.song-demo .album-trio .portrait-monster:last-child .monster-svg { rotate: 6deg; }
+.song-demo .album-caption {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: .24em 2cqw;
+  height: clamp(55px, 29cqh, 78px);
+  padding: 0 4cqw 1.2cqh;
+  background: linear-gradient(var(--night), #0e0b3366);
+}
+.song-demo .song-name {
+  grid-row: 1;
+  display: block;
+  overflow: visible;
+  color: white;
+  margin: 0;
+  padding: 0;
+  line-height: 1.14;
+  font-size: clamp(14px, 5.7cqw, 24px);
+  text-wrap: balance;
+  font-weight: 700;
+}
+.song-demo .starter-ribbon {
+  grid-row: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  position: static;
+  justify-self: start;
+  background: none;
+  color: var(--glint);
+  font-weight: 600;
+  line-height: 1.05;
+  font-size: clamp(11px, 3.95cqw, 16px);
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+.song-demo .starter-ribbon svg { width: 1.28em; }
+.song-demo .demo-play {
+  position: static;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  background: linear-gradient(#fff, var(--glint));
+  border: 1.5px solid #ffffffb0;
+  width: clamp(32px, 13.2cqw, 54px);
+  height: auto;
+  aspect-ratio: 1;
+  color: var(--night);
+  font-size: clamp(16px, 6.8cqw, 29px);
+  box-shadow: inset 0 2px 1px #ffffffae, 0 3px 0 color-mix(in srgb, var(--glint) 55%, var(--night)), 0 6px 8px #0503237d;
+}
+.song-demo .demo-play svg { margin-left: 6%; }
+
+.song-demos [data-demo='demo-jungle-drum-parade'] {
+  --sky: url('../../assets/canyon.webp');
+  --glint: #ffdb79;
+  --night: #53203c;
+  --light: radial-gradient(ellipse at 60% 38%, #ffc226a6, #f56d2b2e 51%, transparent 70%);
+}
+.song-demos [data-demo='demo-disco-jellyfish'] {
+  --sky: url('../../assets/reef.webp');
+  --glint: #ffa8ee;
+  --night: #41125f;
+  --light: radial-gradient(ellipse at 37% 27%, #ef71ff7a, transparent 48%), linear-gradient(110deg, #26118f6e, #fa28de40);
+  --lead: 73%;
+  --landmark: 27%;
+  --tilt: 8deg;
+}
+.song-demos [data-demo='demo-wiggle-wobble-rocket'] {
+  --glint: #75f4ff;
+  --night: #102664;
+  --light: linear-gradient(40deg, #0f68f333, #1d0f56a1);
+  --tilt: -13deg;
+}
+.song-demos [data-demo='demo-tummy-rumble'] {
+  --glint: #acff81;
+  --night: #0b3544;
+  --light: repeating-radial-gradient(circle at 30% 40%, transparent 0 9%, #40ffdf2b 10% 11%, transparent 12% 14%),
+    linear-gradient(125deg, #09aa8888, #0045284d);
+  --lead: 73%;
+  --landmark: 27%;
+  --tilt: 6deg;
+}
+.song-demos [data-demo='demo-skeleton-tiptoe'] {
+  --glint: #f5bdff;
+  --night: #281249;
+  --light: linear-gradient(145deg, #681dbb85, #240637bd);
+}
+.song-demos [data-demo='demo-cloud-castle'] {
+  --sky: url('../../assets/canyon.webp');
+  --glint: #9ff5ff;
+  --night: #312364;
+  --light: linear-gradient(164deg, #52c7f9e0, #fff5ff61 58%, #b58fff8f);
+  --lead: 73%;
+  --landmark: 27%;
+  --tilt: 7deg;
+}
+
+@container (max-width: 540px) {
+  .song-group.song-demos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .song-demos .song-demo { height: clamp(154px, 50cqw, 236px); }
+}
+@container (max-width: 245px) {
+  .song-demo .album-caption { height: 59px; gap: .12em 2cqw; }
+  .song-demo .song-name { font-size: clamp(12px, 8cqw, 16px); }
+}
+@media (hover: hover) {
+  .song-demos .song-demo:hover { border-color: white; }
+}
+.song-demo:is(:hover, :focus-visible, :active) .portrait-cluster > .portrait-monster .portrait-idle { opacity: 0; }
+.song-demo:is(:hover, :focus-visible, :active) .portrait-cluster > .portrait-monster .portrait-sing { opacity: 1; }
+.app[data-motion='full'] .song-demo .portrait-cluster > .portrait-monster .monster-svg {
+  transition: transform 230ms var(--ease-pop);
+  transform-origin: center bottom;
+}
+.app[data-motion='full'] .song-demo:is(:hover, :focus-visible) .portrait-cluster > .portrait-monster .monster-svg {
+  transform: scale(1.05) rotate(4deg);
+}

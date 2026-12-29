@@ -20,6 +20,7 @@ export interface NoteVisual {
    */
   source: 'live' | 'loop' | 'paint' | 'sky' | 'laugh';
   noteId?: string;
+  piano?: number;
 }
 
 export interface StudioPosition {

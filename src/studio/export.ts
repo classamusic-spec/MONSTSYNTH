@@ -45,7 +45,7 @@ export async function renderSong(project: Project, opts: { sampleRate?: number }
       engine.ensureChannel({ id: e.channelId, monster: e.monster, preset: info.presets[0].id, fx: info.defaultFx, volume: 0.75, maxVoices: info.maxVoices });
     }
     engine.trigger(
-      noteRequest(project, e.monster, e.channelId, e.note.step, { vel: e.note.vel, tone: e.note.tone }),
+      noteRequest(project, e.monster, e.channelId, e.note.step, e.note),
       start + e.absBeat * spb,
       Math.max(0.05, e.note.dur * spb),
     );
@@ -62,15 +62,16 @@ export function safeFileName(name: string): string {
 }
 
 /** Share sheet on tablets/phones when available, otherwise a normal download. */
-export async function saveFile(blob: Blob, filename: string): Promise<'shared' | 'downloaded'> {
+export async function saveFile(blob: Blob, filename: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const file = new File([blob], filename, { type: blob.type });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.canShare?.({ files: [file] }) && typeof nav.share === 'function') {
     try {
       await nav.share({ files: [file], title: filename });
       return 'shared';
-    } catch {
-      /* cancelled: fall through to a download */
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name === 'AbortError') return 'cancelled';
+      throw error;
     }
   }
   const url = URL.createObjectURL(blob);

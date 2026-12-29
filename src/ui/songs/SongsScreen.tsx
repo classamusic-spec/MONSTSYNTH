@@ -1,43 +1,47 @@
-import { useRef } from 'react';
+import { storageWarning, watchStorage } from '../../store/idb';
+import { useRef, useSyncExternalStore } from 'react';
 import { useApp } from '../../store/store';
 import { DEMO_SONGS } from '../../magic/demos';
 import { TEACH_SONGS } from '../../magic/lessons';
-import { ALL_MONSTERS } from '../../model/monsters';
 import { isUntouchedDemo, newSong, openDemo, openSong, setScreen, startFirstBeat } from '../../store/actions';
 import { studio } from '../../studio/studio';
 import { isReducedMotion } from '../hooks/useCaps';
 import { Icon } from '../icons/Icon';
 import { MonsterArt } from '../monsters/MonsterArt';
-import { DemoScenery } from './DemoScenery';
+import { DemoCover } from './DemoCover';
+import drum from '../../assets/toys/drum.webp';
+import pads from '../../assets/toys/pads.webp';
+import mic from '../../assets/toys/mic.webp';
+import book from '../../assets/toys/book.webp';
+import './shelf.css';
 import { SongPortrait } from './SongPortrait';
 
 // Each shelf is a jump target and scrolls vertically, including with a mouse wheel.
 // No filenames, no save dialogs, nothing to delete by accident.
-const BEAT_STONES = ['hat', 'hat', 'hat', 'hat', null, 'snare', null, 'snare', 'kick', null, 'kick', null];
+const sets = {
+  drum: { toy: drum, cast: ['boom'], world: 'valley' },
+  mic: { toy: mic, cast: ['boom','grumble','spark','bloop'], world: 'canyon' },
+  pads: { toy: pads, cast: ['boom'], world: 'canyon' },
+  book: { toy: book, cast: ['bloop','spark'], world: 'reef' },
+} as const;
 
-function DrumCover({ guide = false }: { guide?: boolean }) {
+function StarterCover({ scene }: { scene: keyof typeof sets }) {
+  const { toy, cast, world } = sets[scene];
   return (
-    <div className={guide ? 'portrait first-beat-portrait' : 'portrait beat-portrait'}>
-      <div className="portrait-sky" />
-      <div className="portrait-cluster" data-count={1}>
-        <div className="portrait-monster" data-awake="true">
-          <MonsterArt kind="boom" />
-        </div>
-      </div>
-      {guide ? (
-        <span className="first-beat-hand" aria-hidden><Icon name="hand" /></span>
-      ) : (
-        <span className="beat-stones" aria-hidden>
-          {BEAT_STONES.map((on, i) => (
-            <i key={i} data-on={on || undefined} />
-          ))}
-        </span>
-      )}
+    <div className="portrait starter-cover" aria-hidden="true" data-scene={scene}>
+      <div className={`starter-land vista-${world}`} />
+      <i className="starter-lights" />
+      {cast.map((kind) => <MonsterArt kind={kind} key={kind} className="starter-friend" />)}
+      <img src={toy} alt="" draggable={false} className="starter-toy" />
+      <Icon name="note" className="song-note" />
+      <Icon name="stars" className="song-glint" />
+      {scene === 'book' && <span className="starter-ribbon">{TEACH_SONGS.length} songs</span>}
     </div>
   );
 }
 
 export function SongsScreen() {
+  const warning = useSyncExternalStore(watchStorage, storageWarning);
   const songs = useApp((s) => s.songs);
   const currentId = useApp((s) => s.project.id);
   const firstBeatDone = useApp((s) => !!s.settings.lessonStars['first-beat']);
@@ -64,6 +68,7 @@ export function SongsScreen() {
         </div>
       </header>
       <div className="song-shelf" role="group" aria-label="Songs">
+        {warning && <p className="storage-warning" role="alert">{warning} Ask a grown-up for help.</p>}
         <div className="song-group song-starters" ref={create} role="group" aria-label="Create">
           <button className="song-card song-new" aria-label="Start a new song" onClick={() => void newSong('blank')}>
             <span className="song-new-art">
@@ -74,44 +79,24 @@ export function SongsScreen() {
             <span className="song-name">New song</span>
           </button>
           <button className="song-card song-first-beat" data-done={firstBeatDone} aria-label="My first beat: Boom shows you how" onClick={() => void startFirstBeat()}>
-            <DrumCover guide />
+            <StarterCover scene="drum" />
             <span className="song-name">My first beat {firstBeatDone && <Icon name="star" />}</span>
           </button>
           <button className="song-card song-band" aria-label="Start a band with the monsters" onClick={() => void newSong('band')}>
-            <div className="portrait band-portrait">
-              <div className="portrait-sky" />
-              <div className="portrait-cluster" data-count={4}>
-                {(['boom', 'bloop', 'grumble', 'spark'] as const).map((m) => (
-                  <div key={m} className="portrait-monster" data-awake="true">
-                    <MonsterArt kind={m} />
-                  </div>
-                ))}
-              </div>
-            </div>
+            <StarterCover scene="mic" />
             <span className="song-name">Start a band</span>
           </button>
           <button className="song-card song-beat" aria-label="Make a beat with Boom" onClick={() => void newSong('beat')}>
-            <DrumCover />
+            <StarterCover scene="pads" />
             <span className="song-name">Make a beat</span>
           </button>
           <button className="song-card song-learn" onClick={() => setScreen('learn')}>
-            <div className="portrait learn-portrait">
-              <div className="portrait-sky" />
-              <div className="portrait-cluster" data-count={2}>
-                {(['spark', 'bloop'] as const).map((m) => (
-                  <div key={m} className="portrait-monster" data-awake="true">
-                    <MonsterArt kind={m} />
-                  </div>
-                ))}
-              </div>
-              <span className="band-notes" aria-hidden><Icon name="star" /><Icon name="note" /></span>
-              <span className="starter-ribbon">{TEACH_SONGS.length} songs</span>
-            </div>
+            <StarterCover scene="book" />
             <span className="song-name">Learn a song<span className="sr-only"> with the monsters</span></span>
           </button>
         </div>
         {mine.length > 0 && (
-          <div className="song-group" ref={saved} role="group" aria-labelledby="saved-songs">
+          <div className="song-group song-library" ref={saved} role="group" aria-labelledby="saved-songs">
             <h2 id="saved-songs"><Icon name="home" /> My songs</h2>
             {mine.map((meta) => (
               <button
@@ -130,33 +115,17 @@ export function SongsScreen() {
         )}
         <div className="song-group song-demos" ref={demos} role="group" aria-labelledby="listen-songs">
           <h2 id="listen-songs"><Icon name="play" /> Listen to the band</h2>
-          {DEMO_SONGS.map((demo) => {
-            const band = ALL_MONSTERS.filter((m) => demo.band[m]);
-            return (
-              <button
-                key={demo.id}
-                className="song-card song-demo"
-                data-demo={demo.id}
-                aria-label={`${demo.tempo} bpm ${demo.title}. Listen to the band.`}
-                onClick={() => void openDemo(demo.id).then((ok) => ok && studio.play())}
-              >
-                <div className="portrait demo-portrait" style={{ ['--hue' as string]: demo.hue }}>
-                  <div className="portrait-sky" />
-                  <DemoScenery id={demo.id} />
-                  <div className="portrait-cluster" data-count={band.length}>
-                    {band.map((m) => (
-                      <div key={m} className="portrait-monster" data-awake="true">
-                        <MonsterArt kind={m} />
-                      </div>
-                    ))}
-                  </div>
-                  <span className="demo-play" aria-hidden><Icon name="play" /></span>
-                  <span className="starter-ribbon">{demo.tempo} bpm</span>
-                </div>{' '}
-                <span className="song-name">{demo.title}</span>
-              </button>
-            );
-          })}
+          {DEMO_SONGS.map((demo) => (
+            <button
+              key={demo.id}
+              className="song-card song-demo"
+              data-demo={demo.id}
+              aria-label={`${demo.tempo} bpm ${demo.title}. Listen to the band.`}
+              onClick={() => void openDemo(demo.id).then((ok) => ok && studio.play())}
+            >
+              <DemoCover demo={demo} />
+            </button>
+          ))}
         </div>
       </div>
       <p className="grown-ups">

@@ -51,6 +51,25 @@ const report = await page.evaluate(async () => {
       rows.push({ monster: m.kind, preset: p.id, peakDb: db(peak), rmsDb: db(rms) });
     }
   }
+  // Compare the modulation paths on the same sustained tone with no room
+  // send. The left and right outputs both pass through the master gate.
+  const motions = [];
+  let clean;
+  for (const motion of [undefined, 'pulse', 'orbit', 'shimmer']) {
+    const sr = 44100;
+    const ctx = new OfflineAudioContext(2, sr * 2, sr);
+    const engine = new AudioEngine(ctx);
+    engine.setOutputLevel(1, 1);
+    engine.ensureChannel({ id: 'motion', monster: 'bloop', preset: 'bubble-lead', fx: { ...fx0, motion }, volume: 0.8, maxVoices: 4 });
+    engine.trigger(noteRequest({ scale: 'major', key: 0 }, 'bloop', 'motion', 3, { vel: 0.85 }), 0.05, 1.65);
+    const rendered = await ctx.startRendering();
+    const { peak, rms } = measure(rendered);
+    const left = rendered.getChannelData(0);
+    if (!motion) clean = left;
+    let diff = 0;
+    for (let i = 0; i < left.length; i++) diff += (left[i] - clean[i]) ** 2;
+    motions.push({ motion: motion || 'off', peakDb: db(peak), rmsDb: db(rms), delta: Math.sqrt(diff / left.length) });
+  }
   // The metronome's woodblock against a child's kick (track volume 0.8): it must sit underneath.
   const { METRONOME } = await import('/src/audio/presets.ts');
   const { TICK_PAD } = await import('/src/audio/voices/drums.ts');
@@ -223,9 +242,13 @@ const report = await page.evaluate(async () => {
     bellPeakDb: db(bell.peak), moonPeakDb: db(moonR.peak), sweepPeakDb: db(sweep.peak), scribblePeakDb: db(scribble.peak), moonMashPeakDb: db(moonMash.peak), sparkKeyPeakDb: sparkKey,
     bell: bell.peak, moon: moonR.peak, sweep: sweep.peak, scribble: scribble.peak, moonMash: moonMash.peak,
   };
-  return { rows, click, applause, band: { peakDb: db(b.peak), rmsDb: db(b.rms), seconds: band.duration.toFixed(1) }, worst: { peakDb: db(w.peak), rmsDb: db(w.rms), peak: w.peak }, gridRows, laneRows, laughRows, sky };
+  return { rows, motions, click, applause, band: { peakDb: db(b.peak), rmsDb: db(b.rms), seconds: band.duration.toFixed(1) }, worst: { peakDb: db(w.peak), rmsDb: db(w.rms), peak: w.peak }, gridRows, laneRows, laughRows, sky };
 });
 console.table(report.rows);
+console.table(report.motions);
+const audible = [...report.rows, ...report.motions].every((r) => Number(r.rmsDb) > -50 && Number(r.peakDb) <= -1);
+const distinct = report.motions.slice(1).every((r) => r.delta > 0.0005);
+console.log(audible && distinct ? 'PASS  All voices render and each motion effect changes the sound' : 'FAIL  Check voice levels and motion effects');
 console.log('Metronome tick (accent) vs kick:', report.click);
 const { peak: applausePeak, ...applause } = report.applause;
 console.log('Curtain-call applause (5 seeds) vs kick:', applause);
@@ -262,4 +285,4 @@ const skyOk =
   skyDb(report.sky.sweep) < GATE_DB && skyDb(report.sky.scribble) < GATE_DB && skyDb(report.sky.moonMash) <= report.sky.sparkKeyPeakDb;
 console.log(skyOk ? 'PASS  sky and moon bells sit under a Spark key (a sweep and a scribble under the gate, a mashed moon under a key)' : 'FAIL  sky bells out of range');
 await browser.close();
-process.exit(over.length || loudLaughs.length || !skyOk ? 1 : 0);
+process.exit(!audible || !distinct || over.length || loudLaughs.length || !skyOk ? 1 : 0);

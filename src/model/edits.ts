@@ -6,7 +6,7 @@ import { isTidy, moveCell, snapNotes, writeCell, type CellWrite } from '../magic
 import { newId } from './ids';
 import { FX_STEPS, MONSTERS, nextFxLevel, nextPreset } from './monsters';
 import { activeClip, createClip, createTrack, DEFAULT_LOOP_BEATS, trackHasLoop } from './project';
-import type { AgeMode, Clip, FxKind, MonsterKind, NoteEvent, Project, ScaleId, Stroke, Track } from './types';
+import type { AgeMode, Clip, FxKind, SoundMotion, MonsterKind, NoteEvent, Project, ScaleId, Stroke, Track } from './types';
 import { PAINT_ROW } from './types';
 
 // Pure, immutable project edits. The store wraps each one in an undoable commit.
@@ -33,6 +33,15 @@ export const cycleFx = (p: Project, trackId: string, fx: FxKind) =>
 
 export const setFx = (p: Project, trackId: string, fx: FxKind, level: number) =>
   updateTrack(p, trackId, (t) => ({ ...t, fx: { ...t.fx, [fx]: level } }));
+
+export const setMotion = (p: Project, trackId: string, motion?: SoundMotion) =>
+  updateTrack(p, trackId, (track) => {
+    if (track.fx.motion === motion) return track;
+    const fx = { ...track.fx };
+    if (motion) fx.motion = motion;
+    else delete fx.motion;
+    return { ...track, fx };
+  });
 
 export const toggleSleep = (p: Project, trackId: string) =>
   updateTrack(p, trackId, (t) => ({ ...t, sleeping: !t.sleeping }));

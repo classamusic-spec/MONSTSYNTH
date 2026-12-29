@@ -17,7 +17,7 @@ import {
   saveProjectNow,
   saveSettings,
 } from './persistence';
-import { idbDelete, idbKeys, requestPersistentStorage, storageReliable } from './idb';
+import { clearMusic, idbKeys, requestPersistentStorage, storageReliable } from './idb';
 import { canGrid, commit, getState, setProject, setState, type LabView, type Overlay, type PaintTool, type Screen } from './store';
 import type { PaintBrush } from '../model/types';
 
@@ -254,7 +254,7 @@ export async function renameSong(id: string, name: string) {
 export async function deleteSong(id: string) {
   // Let any pending autosave land first so it cannot resurrect the deleted song.
   await flushSave();
-  await deleteProject(id);
+  if (!(await deleteProject(id))) return false;
   const songs = getState().songs.filter((s) => s.id !== id);
   setState({ songs });
   if (getState().project.id === id) {
@@ -266,6 +266,7 @@ export async function deleteSong(id: string) {
   }
   // Its Mimic sounds go too, unless another song (a copy) still uses them.
   await collectOrphanSamples();
+  return true;
 }
 
 export async function refreshSongs() {
@@ -275,11 +276,11 @@ export async function refreshSongs() {
 /** Grown-ups only: remove every song and recording from this device. */
 export async function deleteEverything() {
   await flushSave();
-  for (const id of await idbKeys('projects')) await idbDelete('projects', id);
-  for (const id of await idbKeys('samples')) await idbDelete('samples', id);
+  if (!(await clearMusic())) return false;
   const project = createProject();
   await saveProjectNow(project);
   setState({ songs: [projectMeta(project)] });
   setProject(project);
   updateSettings({ lastProjectId: project.id });
+  return true;
 }

@@ -6,12 +6,12 @@ import { PAINT_ROW } from '../model/types';
 // ─────────────────────────────────────────────────────────────────────────────
 // MONSTER MAGIC · song lessons ("Learn").
 //
-// A monster teaches a classic children's tune one phrase at a time: it sings a
+// A monster teaches a tune one phrase at a time: it sings a
 // phrase, the next key glows, the child plays it back at their own pace. Every
 // phrase is exactly one block (8 beats), so a learned song turns straight into
 // a Monster Blocks song — melody, beat, bass and sparkles — to keep and remix.
 //
-// All tunes are traditional / public domain. Notes are steps of the major
+// Original exercises and traditional / public-domain tunes use steps of the major
 // scale in the song's key (0 = do … 7 = high do): exactly the eight keys.
 // Ode to Joy uses new, monster-themed words.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -19,7 +19,7 @@ import { PAINT_ROW } from '../model/types';
 export const LESSON_KEYS = 8;
 export const PHRASE_BEATS = DEFAULT_LOOP_BEATS;
 
-export type SongPicture = 'buns' | 'lamb' | 'star' | 'boat' | 'farm' | 'bridge' | 'joy' | 'bells';
+export type SongPicture = 'buns' | 'lamb' | 'star' | 'boat' | 'farm' | 'bridge' | 'joy' | 'bells' | 'ladder' | 'cave' | 'rocket';
 
 /** [beat inside the phrase, scale step 0..7, length in beats, sung word or syllable] */
 export type LessonNote = [beat: number, step: number, dur: number, word: string];
@@ -263,14 +263,62 @@ const JINGLE_BELLS: TeachSong = {
   ],
 };
 
+// Original Monster Synth exercises. Words give a cue for the movement
+// to make with the fingers. Each phrase can be played as its own loop.
+const CLOUD_LADDER: TeachSong = {
+  id: 'cloud-ladder',
+  title: 'Cloud Ladder',
+  picture: 'ladder',
+  teacher: 'puff',
+  tempo: 90,
+  key: 0,
+  level: 1,
+  phrases: [
+    { notes: [q(0, 0, 'Puff'), q(1, 0, 'Puff'), q(2, 1, 'step', 2), q(4, 2, 'up'), q(5, 3, 'one'), q(6, 4, 'cloud', 2)], chords: [0, 4, 3, 0] },
+    { notes: [q(0, 4, 'Float', 2), q(2, 3, 'down'), q(3, 2, 'soft'), q(4, 2, 'as'), q(5, 1, 'the'), q(6, 0, 'snow', 2)], chords: [0, 3, 4, 0] },
+  ],
+};
+
+const GLOW_CAVE: TeachSong = {
+  id: 'glow-cave',
+  title: 'Glow Cave',
+  picture: 'cave',
+  teacher: 'mimic',
+  tempo: 101,
+  key: 5,
+  level: 1,
+  phrases: [
+    { notes: [q(0, 2, 'Who'), q(1, 4, 'is'), q(2, 3, 'there', 1.5), q(4, 2, 'Who'), q(5, 4, 'is'), q(6, 3, 'there', 1.5)], chords: [0, 3, 0, 3] },
+    { notes: [q(0, 2, 'It', 1.5), q(1.5, 1, 'is', .5), q(2, 0, 'me', 1.5), q(4, 2, 'It', 1.5), q(5.5, 1, 'is', .5), q(6, 0, 'me', 1.5)], chords: [4, 0, 4, 0] },
+  ],
+};
+
+const ROCKET_HOP: TeachSong = {
+  id: 'rocket-hop',
+  title: 'Rocket Hop',
+  picture: 'rocket',
+  teacher: 'bloop',
+  tempo: 112,
+  key: 2,
+  level: 2,
+  phrases: [
+    { notes: [q(0, 0, 'Hop'), q(1, 2, 'skip'), q(2, 4, 'zoom', 2), q(4, 2, 'past'), q(5, 4, 'the'), q(6, 6, 'moon', 2)], chords: [0, 0, 2, 4] },
+    { notes: [q(0, 1, 'Hop'), q(1, 3, 'skip'), q(2, 5, 'go', 2), q(4, 3, 'watch'), q(5, 5, 'us'), q(6, 7, 'glow', 2)], chords: [1, 3, 3, 0] },
+    { notes: [q(0, 7, 'Zip'), q(1, 5, 'zap'), q(2, 3, 'drift', 2), q(4, 4, 'back'), q(5, 2, 'to'), q(6, 0, 'base', 2)], chords: [3, 1, 4, 0] },
+  ],
+};
+
 /** Easiest first. */
 export const TEACH_SONGS: TeachSong[] = [
   HOT_CROSS_BUNS,
   MARY,
+  CLOUD_LADDER,
+  GLOW_CAVE,
   TWINKLE,
   ROW_YOUR_BOAT,
   OLD_MACDONALD,
   LONDON_BRIDGE,
+  ROCKET_HOP,
   ODE_TO_JOY,
   JINGLE_BELLS,
 ];

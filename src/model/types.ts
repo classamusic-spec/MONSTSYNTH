@@ -28,6 +28,8 @@ export interface NoteEvent {
    * song's key or mood never produces wrong notes. For Boom it is the drum pad.
    */
   step: number;
+  /** Optional absolute piano key, in semitones above the instrument’s C. */
+  piano?: number;
   /** Loudness 0..1. */
   vel: number;
   /** "Dark ↔ Sparkly" timbre at the time the note was played, -1..1. */
@@ -41,7 +43,8 @@ export interface Clip {
   notes: NoteEvent[];
 }
 
-export type FxLevels = Record<FxKind, number>;
+export type SoundMotion = 'pulse' | 'orbit' | 'shimmer';
+export type FxLevels = Record<FxKind, number> & { motion?: SoundMotion };
 
 /** One monster on the stage. */
 export interface Track {

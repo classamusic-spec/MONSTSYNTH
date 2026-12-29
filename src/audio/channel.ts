@@ -39,6 +39,14 @@ export class Channel {
   private gloopSend: GainNode;
   private wiggleLfo: OscillatorNode;
   private nodes: AudioNode[] = [];
+  private pan?: StereoPannerNode;
+  private direct: GainNode;
+  private motion?: {
+    lfo: OscillatorNode;
+    pulse: GainNode;
+    orbit: GainNode;
+    chorus: GainNode;
+  };
   private baseWiggle = 0;
   private wiggleBoost = 0;
 
@@ -74,11 +82,13 @@ export class Channel {
     let tail: AudioNode = sum;
     if (typeof ctx.createStereoPanner === 'function') {
       const pan = this.track(ctx.createStereoPanner());
+      this.pan = pan;
       pan.pan.value = PAN[monster];
       sum.connect(pan);
       tail = pan;
     }
-    tail.connect(this.volume);
+    this.direct = g();
+    tail.connect(this.direct).connect(this.volume);
     this.volume.connect(buses.master);
     this.volume.connect(this.echoSend).connect(buses.echo);
     this.volume.connect(this.gloopSend).connect(buses.gloop);
@@ -113,8 +123,45 @@ export class Channel {
     this.set(this.post.gain, 0.55 / (1 + chomp * 0.6), immediate);
     this.set(this.echoSend.gain, clamp(fx.echo, 0, 1) * 0.8, immediate);
     this.set(this.gloopSend.gain, clamp(fx.gloop, 0, 1) * 0.9, immediate);
+    this.setMotion(fx.motion, immediate);
     this.baseWiggle = clamp(fx.wiggle, 0, 1);
     this.applyWiggle(immediate);
+  }
+
+  /** One modulation source per performer, allocated only when used. Audio
+   * parameters glide between modes so switching on a held note never clicks.
+   * The dry and delayed paths both feed the same volume, sends and limiter. */
+  private setMotion(mode: FxLevels['motion'], immediate: boolean) {
+    if (!mode && !this.motion) return;
+    if (!this.motion) {
+      const zero = () => {
+        const gain = this.track(this.ctx.createGain());
+        gain.gain.value = 0;
+        return gain;
+      };
+      const lfo = this.track(this.ctx.createOscillator());
+      const pulse = zero();
+      const orbit = zero();
+      const chorus = zero();
+      const depth = this.track(this.ctx.createGain());
+      const delay = this.track(this.ctx.createDelay(0.05));
+      delay.delayTime.value = 0.019;
+      depth.gain.value = 0.0035;
+      lfo.connect(pulse).connect(this.direct.gain);
+      if (this.pan) lfo.connect(orbit).connect(this.pan.pan);
+      lfo.connect(depth).connect(delay.delayTime);
+      this.direct.connect(delay).connect(chorus).connect(this.volume);
+      lfo.start();
+      this.motion = { lfo, pulse, orbit, chorus };
+    }
+    const { lfo, pulse, orbit, chorus } = this.motion;
+    const tremolo = mode === 'pulse' || (mode === 'orbit' && !this.pan);
+    const shimmer = mode === 'shimmer';
+    this.set(lfo.frequency, tremolo ? 4.65 : shimmer ? 0.92 : 0.61, immediate);
+    this.set(this.direct.gain, tremolo ? 0.66 : shimmer ? 0.73 : 1, immediate);
+    this.set(pulse.gain, tremolo ? 0.34 : 0, immediate);
+    this.set(orbit.gain, mode === 'orbit' ? 0.73 : 0, immediate);
+    this.set(chorus.gain, shimmer ? 0.36 : 0, immediate);
   }
 
   /** Shaking a monster adds wobble on top of the Wiggle buddy while it lasts. */
@@ -136,6 +183,7 @@ export class Channel {
   dispose() {
     try {
       this.wiggleLfo.stop();
+      this.motion?.lfo.stop();
     } catch {
       /* not started */
     }

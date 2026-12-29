@@ -1,12 +1,19 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { setPreset } from '../../model/edits';
+import { setMotion, setPreset } from '../../model/edits';
 import { MONSTERS, presetInfo } from '../../model/monsters';
-import type { Track } from '../../model/types';
+import type { SoundMotion, Track } from '../../model/types';
 import { commit, useApp } from '../../store/store';
 import { studio } from '../../studio/studio';
 import { Icon } from '../icons/Icon';
 import { MonsterArt } from '../monsters/MonsterArt';
+
+const effects = [
+  { id: undefined, name: 'Off', hint: 'No motion', path: 'M4 12h16' },
+  { id: 'pulse', name: 'Pulse', hint: 'Volume pulses up and down', path: 'M2 12h4l3-9 5 18 3-9h5' },
+  { id: 'orbit', name: 'Orbit', hint: 'Swirl from left to right', path: 'M3 12c0-8 18-8 18 0s-18 8-18 0m12 3 3 2 1-4' },
+  { id: 'shimmer', name: 'Shimmer', hint: 'A shimmering chorus', path: 'M3 9q4-5 9 0t9 0M3 16q4-5 9 0t9 0' },
+] as const;
 
 const portraits = import.meta.glob<string>('../../assets/costumes/*.webp', { eager: true, query: '?url', import: 'default' });
 
@@ -44,22 +51,33 @@ export function SoundPicker({ track, onDone }: { track: Track; onDone: () => voi
     if (!available) onDone();
   }, [available, onDone]);
 
-  const choose = (preset: string) => {
-    if (studio.micBusy) return;
-    // Rapid auditions are one undo step. Replaying the current sound is
-    // edit-free, and preview never sends notes to the recorder.
-    commit((p) => setPreset(p, track.id, preset), { coalesce: session });
+  const preview = (preset: string) => {
     studio.preview(track.id);
     clearTimeout(timer.current);
     setSinging(preset);
     timer.current = setTimeout(() => setSinging(''), 490);
   };
 
+  const choose = (preset: string) => {
+    if (studio.micBusy) return;
+    // Rapid auditions are one undo step. Replays leave the project alone.
+    commit((p) => setPreset(p, track.id, preset), { coalesce: session });
+    preview(preset);
+  };
+
+  const motion = (mode?: SoundMotion) => {
+    if (studio.micBusy) return;
+    commit((p) => setMotion(p, track.id, mode), { coalesce: session + '-motion' });
+    preview(current.id);
+  };
+
   const navigate = (event: KeyboardEvent<HTMLDialogElement>) => {
     // Don't trigger the underlying Lab piano, record or transport shortcuts.
     // Keyup still reaches the Lab so a held piano note can finish.
     event.stopPropagation();
-    const cards = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.sound-card'));
+    const group = (event.target as HTMLElement).closest('.sound-cards, .motion-fx');
+    if (!group) return;
+    const cards = Array.from(group.querySelectorAll<HTMLButtonElement>('button'));
     const i = cards.indexOf(event.target as HTMLButtonElement);
     if (i < 0) return;
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: -i, End: cards.length - 1 - i }[event.key];
@@ -114,6 +132,24 @@ export function SoundPicker({ track, onDone }: { track: Track; onDone: () => voi
               </button>
             );
           })}
+        </div>
+        <div className="motion-fx" role="group" aria-label="Motion effects">
+          <span>Motion FX</span>
+          {effects.map((effect) => (
+            <button
+              type="button"
+              key={effect.name}
+              aria-pressed={effect.id === track.fx.motion}
+              title={effect.hint}
+              aria-description={effect.hint}
+              onClick={() => motion(effect.id)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d={effect.path} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" />
+              </svg>
+              {effect.name}
+            </button>
+          ))}
         </div>
       </div>
     </dialog>,

@@ -5,6 +5,33 @@ import type { SongPicture } from '../../magic/lessons';
 // "the star song" or "the boat song". Flat shapes on a 120 × 120 canvas.
 
 const PICTURES: Record<SongPicture, ReactElement> = {
+  ladder: (
+    <g>
+      <path d="M26 103 53 14M68 103 95 14" stroke="#fff7e9" strokeWidth="7" strokeLinecap="round" />
+      {['#ff5858', '#ffbe36', '#65e890', '#63f9ff', '#ab83fc'].map((color, i) => (
+        <path key={color} d={`M${29 + 5 * i} ${92 - 16 * i}h43`} stroke={color} strokeWidth="9" strokeLinecap="round" />
+      ))}
+      <path d="M34 110a10 10 0 1 1 0-20 15 15 0 1 1 27-4A13 13 0 1 1 66 110Z" fill="#fff" />
+    </g>
+  ),
+  cave: (
+    <g>
+      <path d="m17 98 4-46 18-19 24-12 22 12 13 15 8 50Z" fill="#8563f9" />
+      <path d="M34 98Q34 40 59 40T88 98Z" fill="#25155d" />
+      <path d="M58 54q-20 12 0 25m9-20q-10 7 0 15" stroke="#52faff" strokeWidth="5" strokeLinecap="round" fill="none" />
+      <path d="M21 100 9 76l6-9 18 18 10-11 2 26Z" fill="#57e8fa" />
+    </g>
+  ),
+  rocket: (
+    <g transform="rotate(28 60 60)">
+      <path d="M46 82l14 33 14-33" fill="#ffad29" />
+      <path d="M38 50Q23 69 28 99l31-21 33 21Q97 69 82 50Z" fill="#f63f5e" />
+      <ellipse cx="60" cy="55" rx="23" ry="38" fill="#fff" />
+      <path d="M40 36Q51 10 60 8q9 2 20 28Z" fill="#f63f5e" />
+      <circle cx="60" cy="56" r="12" stroke="#f6bb25" strokeWidth="5" fill="#2586eb" />
+      <circle cx="56" cy="52" r="3" fill="white" />
+    </g>
+  ),
   buns: (
     <g>
       <ellipse cx="60" cy="88" rx="44" ry="10" fill="#f3e2c3" />

@@ -145,6 +145,57 @@ await page.waitForTimeout(150);
 await page.locator('.add-seat').click();
 await page.locator('.tray-card[data-monster="mimic"]').click();
 await page.keyboard.press('Escape');
+
+// Hold the fake microphone grant until after navigation. A late stream must
+// be stopped without starting a recorder, even if the control is gone.
+await page.evaluate(() => {
+  const devices = navigator.mediaDevices;
+  const open = devices.getUserMedia.bind(devices);
+  const start = MediaRecorder.prototype.start;
+  const test = window.__capture = { starts: 0, tracks: [] };
+  devices.getUserMedia = async (constraints) => {
+    const stream = await open(constraints);
+    test.tracks.push(...stream.getTracks());
+    if (!test.grant) await new Promise((resolve) => { test.grant = resolve; });
+    return stream;
+  };
+  MediaRecorder.prototype.start = function (...args) {
+    test.starts++;
+    if (test.fail) throw new DOMException('Failed to start recorder', 'NotSupportedError');
+    return start.apply(this, args);
+  };
+  test.restore = () => {
+    devices.getUserMedia = open;
+    MediaRecorder.prototype.start = start;
+  };
+});
+const voice = page.locator('.voice-btn');
+await voice.focus();
+await page.keyboard.down('Enter');
+await page.waitForFunction(() => !!window.__capture.grant);
+await page.evaluate(() => window.__monster.actions.setScreen('paint'));
+await voice.waitFor({ state: 'detached' });
+await page.keyboard.up('Enter');
+await page.evaluate(() => window.__capture.grant());
+const closed = () => page.waitForFunction(() =>
+  !window.__monster.studio.micBusy && window.__capture.tracks.every((t) => t.readyState === 'ended'),
+  null, { timeout: 1500 }).then(() => true, () => false);
+check('a microphone granted after leaving the Lab stops without recording',
+  (await closed()) && (await page.evaluate(() => window.__capture.starts === 0)));
+
+await page.evaluate(() => {
+  window.__monster.actions.setScreen('lab');
+  window.__capture.fail = true;
+});
+await voice.focus();
+await page.keyboard.down('Enter');
+await page.waitForFunction(() => window.__capture.tracks.length >= 2);
+check('recorder startup failure releases the granted stream and resets the button',
+  (await closed()) && (await voice.getAttribute('data-recording')) === 'false' &&
+  (await page.evaluate(() => window.__capture.starts === 1)));
+await page.keyboard.up('Enter');
+await page.evaluate(() => window.__capture.restore());
+
 const vb = await page.locator('.voice-btn').boundingBox();
 await page.mouse.move(vb.x + vb.width / 2, vb.y + vb.height / 2);
 await page.mouse.down();

@@ -116,7 +116,9 @@ interface Drag {
 }
 
 /** How long a finger rests on a block before it is heard. */
-const LISTEN_HOLD_MS = 120;
+const LISTEN_HOLD_MS = 310;
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export function BlocksScreen() {
   const project = useApp((s) => s.project);
@@ -129,6 +131,8 @@ export function BlocksScreen() {
   const [focus, setFocus] = useState<{ rowId: string; col: number } | null>(null);
   const rows = rowsOf(project);
   const cols = project.arrangement.length;
+  const hasSolo = rows.some((r) => r.solo);
+  const counter = useRef<HTMLElement>(null);
   const tabRow = rows.find((r) => r.id === focus?.rowId)?.id ?? rows[0]?.id;
   const tabCol = Math.max(0, Math.min(cols - 1, focus?.col ?? 0));
   // The row heads sing their own notes (the song, hellos, previews and pops).
@@ -138,12 +142,18 @@ export function BlocksScreen() {
   // the loop goes by (--in-col), and hop the playhead's star on every beat.
   useEffect(() => {
     let lastBeat = -1;
+    let lastSecond = -1;
     return onFrame((p) => {
       const grid = gridRef.current;
       if (!grid) return;
       const song = p.playing && p.mode === 'song' && p.beat >= 0;
       const col = song ? Math.floor(p.beat / p.loopBeats) : -1;
       const frac = song ? Math.min(1, Math.max(0, p.beat / p.songBeats)) : 0;
+      const elapsed = song ? Math.floor(60 * p.beat / getState().project.tempo) : -1;
+      if (lastSecond !== elapsed && counter.current) {
+        counter.current.textContent = song ? clock(elapsed) + ' / ' : '';
+        lastSecond = elapsed;
+      }
       if (grid.dataset.col !== String(col)) {
         grid.dataset.col = String(col);
         grid.querySelectorAll<HTMLElement>('[data-now="true"]').forEach((el) => {
@@ -228,9 +238,15 @@ export function BlocksScreen() {
       listenTimer: null,
     };
     drag.current = d;
-    // Holding a block lets you hear it; a tap (lifting without moving) takes it away with a pop.
-    if (cell) d.listenTimer = setTimeout(() => drag.current === d && listen(row, cell, hit.col), LISTEN_HOLD_MS);
-    else d.filled = fill(hit.rowId, hit.col, gesture);
+    // A hold previews before removal. Lifting in place always pops the block.
+    if (cell) {
+      d.listenTimer = setTimeout(() => {
+        if (drag.current !== d || d.mode !== 'pending') return;
+        d.listenTimer = null;
+        gridRef.current?.querySelector<HTMLElement>(`[data-cell][data-row="${CSS.escape(d.rowId)}"][data-col="${d.startCol}"]`)?.setAttribute('data-preview', 'true');
+        listen(row, cell, hit.col);
+      }, LISTEN_HOLD_MS);
+    } else d.filled = fill(hit.rowId, hit.col, gesture);
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -246,6 +262,8 @@ export function BlocksScreen() {
     }
     if (d.mode === 'pending' && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 12) {
       d.mode = 'move';
+      if (d.listenTimer) clearTimeout(d.listenTimer);
+      gridRef.current?.querySelector('[data-preview]')?.removeAttribute('data-preview');
       setDragging({ rowId: d.rowId, col: d.startCol, x: e.clientX, y: e.clientY });
     }
     if (d.mode === 'move') {
@@ -268,6 +286,7 @@ export function BlocksScreen() {
     const d = drag.current;
     if (!d || d.pointerId !== e.pointerId) return;
     drag.current = null;
+    gridRef.current?.querySelector('[data-preview]')?.removeAttribute('data-preview');
     if (d.listenTimer) clearTimeout(d.listenTimer);
     d.target?.removeAttribute('data-drop');
     // The browser can take a gesture for a system shortcut. Releasing capture
@@ -315,6 +334,12 @@ export function BlocksScreen() {
   };
 
   const onCellKey = (e: ReactKeyboardEvent<HTMLButtonElement>, rowId: string, col: number) => {
+    if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const row = rowFor(rowId);
+      const clip = getState().project.arrangement.rows[rowId]?.[col];
+      if (row && clip && !e.repeat) listen(row, clip, col);
+      return;
+    }
     const dx = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     const dy = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
     if (!dx && !dy) return;
@@ -334,6 +359,7 @@ export function BlocksScreen() {
   };
 
   const draggingRow = dragging ? rows.find((r) => r.id === dragging.rowId) : null;
+  const draggedClip = dragging && project.tracks.find((t) => t.id === dragging.rowId)?.clips.find((c) => c.id === project.arrangement.rows[dragging.rowId]?.[dragging.col]);
   // No loops yet: the blocks sit under the empty card, so Tab goes straight to its buttons.
   const noLoops = rows.every((r) => !r.clipId);
   const seconds = Math.round(songBeats(project) * 60 / project.tempo);
@@ -346,8 +372,9 @@ export function BlocksScreen() {
         <header className="blocks-title">
           <Icon name="blocks" />
           <h1>{project.name}</h1>
+          <p className="blocks-hint">Tap to add · Hold to hear · Lift to remove · Drag to move</p>
           <span><Icon name="note" /> {project.tempo} bpm</span>
-          <time dateTime={`PT${seconds}S`}>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</time>
+          <time dateTime={`PT${seconds}S`}><b ref={counter} />{clock(seconds)}</time>
         </header>
       )}
       <div
@@ -365,7 +392,7 @@ export function BlocksScreen() {
         aria-label="Song blocks"
       >
         <div className="blocks-head" aria-hidden>
-          <span />
+          <span className="blocks-band">Band</span>
           {Array.from({ length: cols }, (_, c) => (
             <span key={c} className="col-num" data-c={c}>
               {c + 1}
@@ -379,10 +406,11 @@ export function BlocksScreen() {
           // A block shows the loop it actually plays (learned songs have one per phrase).
           const cellClip = (c: number) => track?.clips.find((x) => x.id === cells[c]) ?? null;
           return (
-            <div key={row.id} className="block-row" data-track={row.id} data-monster={row.monster} data-sleeping={row.sleeping} data-empty={!row.clipId}>
+            <div key={row.id} className="block-row" data-track={row.id} data-monster={row.monster} data-sleeping={row.sleeping} data-empty={!row.clipId} data-muted={hasSolo && !row.solo}>
               <div className="row-head">
                 <button
                   className="row-avatar"
+                  title={row.clipId ? (row.sleeping ? 'Wake ' : 'Mute ') + row.label : 'Make a loop with ' + row.label}
                   aria-label={
                     row.clipId
                       ? `${row.label}: ${row.sleeping ? 'sleeping, tap to wake' : 'awake, tap to let it sleep'}`
@@ -409,10 +437,12 @@ export function BlocksScreen() {
                   ) : (
                     <MonsterArt kind={track!.monster} className={row.sleeping ? 'is-asleep' : undefined} />
                   )}
-                  {row.sleeping && <span className="row-zzz">z</span>}
+                  <span className="row-label" aria-hidden>{row.label}</span>
+                  {row.sleeping && <span className="row-zzz" aria-hidden><Icon name="zzz" /></span>}
+                  {!row.clipId && <span className="row-add" aria-hidden><Icon name="plus" /></span>}
                 </button>
                 {caps.rowMuteSolo && row.kind === 'track' && row.clipId && (
-                  <button className="row-solo" data-on={row.solo} aria-pressed={row.solo} aria-label={`Solo ${row.label}`} onClick={() => commit((p) => toggleSolo(p, row.id))}>
+                  <button className="row-solo" data-on={row.solo} aria-pressed={row.solo} aria-label={`Solo ${row.label}`} title={`Solo ${row.label}`} onClick={() => commit((p) => toggleSolo(p, row.id))}>
                     S
                   </button>
                 )}
@@ -429,6 +459,9 @@ export function BlocksScreen() {
                     data-row={row.id}
                     data-col={c}
                     data-on={on}
+                    aria-pressed={on}
+                    aria-keyshortcuts={on ? 'P' : undefined}
+                    aria-description={on ? 'Press P to preview. Hold to hear and lift to remove. Shift and left or right arrow to move.' : undefined}
                     data-dragged={isDragged}
                     tabIndex={!noLoops && row.id === tabRow && c === tabCol ? 0 : -1}
                     aria-label={`${row.label}, block ${c + 1}: ${on ? 'playing' : 'empty'}`}
@@ -439,7 +472,7 @@ export function BlocksScreen() {
                   >
                     {on && row.kind === 'track' && (cellClip(c) ?? clip) && <ClipThumb clip={(cellClip(c) ?? clip)!} monster={track!.monster} />}
                     {on && row.kind === 'paint' && <PaintThumb painting={project.painting} />}
-                    {!on && <span className="block-plus" aria-hidden>+</span>}
+                    {!on && <span className="block-plus" aria-hidden>{row.clipId ? <Icon name="plus" /> : <Icon name="note" />}</span>}
                   </button>
                 );
               })}
@@ -458,14 +491,19 @@ export function BlocksScreen() {
           style={{ transform: `translate(${dragging.x}px, ${dragging.y}px)` }}
           aria-hidden
         >
-          <span />
+          <span className="block" data-on="true">
+            {draggedClip && draggingRow.monster !== 'paint' && <ClipThumb clip={draggedClip} monster={draggingRow.monster} />}
+            {draggingRow.monster === 'paint' && <PaintThumb painting={project.painting} />}
+          </span>
         </div>
       )}
       {noLoops && (
         <div className="blocks-empty">
           <div className="blocks-halo" aria-hidden>
             <Icon name="note" className="halo-note" />
-            <MonsterArt kind="bloop" />
+            <MonsterArt kind="boom" className="halo-boom" />
+            <MonsterArt kind="spark" className="halo-spark" />
+            <MonsterArt kind="bloop" className="halo-bloop" />
             <Icon name="stars" className="halo-stars" />
           </div>
           <h1>Build a song</h1>

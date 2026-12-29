@@ -636,7 +636,8 @@ for (const [w, h, name] of [
   let clipped = 0;
   let oldHat = 0;
   let hats = 0;
-  for (let i = 0; i < 4; i++) {
+  const count = await page.evaluate(async () => (await import('/src/model/monsters.ts')).MONSTERS.boom.presets.length);
+  for (let i = 0; i < count; i++) {
     const t0 = await mark(page);
     await costume.click();
     // Pause the hat in mid-drop: it must never poke out of the stage's top edge.
@@ -667,7 +668,7 @@ for (const [w, h, name] of [
     await page.waitForTimeout(700);
   }
   check(`${name}: each costume change puffs smoke and hops`, seen.every((s) => /:\d+\/1/.test(s) && !/:0\//.test(s)), seen.join(' '));
-  check(`${name}: the new hat drops in and lands (3 hats), never out of the stage`, hats === 3 && clipped === 0, `${hats} drops, ${clipped} clipped`);
+  check(`${name}: the new hat drops in and lands (${count - 1} hats), never out of the stage`, hats === count - 1 && clipped === 0, `${hats} drops, ${clipped} clipped`);
   check(`${name}: back to no hat: the old hat flies off and pops`, oldHat === 1);
   await page.waitForTimeout(300);
   check(`${name}: the poof leaves nothing behind`, (await page.locator('.poof-puff, .poof-oldhat').count()) === 0);

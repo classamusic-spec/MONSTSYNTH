@@ -34,6 +34,7 @@ function Spot({ r, step, c, cell, beatsPerBar, focused, invite, label, glyph, re
       data-step={step}
       data-col={c}
       data-state={cell.state}
+      data-held={cell.held || undefined}
       data-strong={(c % beatsPerBar) % 2 === 0}
       data-invite={invite && step === 3 && c % beatsPerBar === 0}
       aria-selected={cell.state !== 'off'}

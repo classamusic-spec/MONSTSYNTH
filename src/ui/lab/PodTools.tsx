@@ -5,8 +5,8 @@ import type { Track } from '../../model/types';
 import { commit } from '../../store/store';
 import { studio } from '../../studio/studio';
 import { useCaps } from '../hooks/useCaps';
+import { MonsterArt } from '../monsters/MonsterArt';
 import { FxBuddy } from '../monsters/FxBuddy';
-import { Icon } from '../icons/Icon';
 import { say } from '../shell/bubbles';
 import { SoundPicker } from './SoundPicker';
 import '../../styles/sounds.css';
@@ -78,7 +78,10 @@ export function PodTools({ track, className = 'pod-tools', lead, tail, data }: P
         studio.preview(track.id);
       }}
     >
-      <Icon name="hat" />
+      <span className="patch-avatar" aria-hidden>
+        <MonsterArt kind={track.monster} accessory={preset.accessory} />
+        {track.fx.motion && <i />}
+      </span>
       <span className="patch-name"><small>{info.name}</small> {preset.name}</span>
     </button>
   );

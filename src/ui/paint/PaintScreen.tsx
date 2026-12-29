@@ -12,6 +12,7 @@ import { useKeyNames } from '../hooks/useKeyNames';
 import { Icon, type IconName } from '../icons/Icon';
 import { DRUM_COLORS, NoteText } from '../lab/glyphs';
 import { MonsterArt } from '../monsters/MonsterArt';
+import { PaintGuide } from './PaintGuide';
 import { star5 } from '../monsters/shapes';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -144,25 +145,6 @@ function distanceToStroke(s: Stroke, x: number, y: number, aspect: number): numb
   return best;
 }
 
-function FirstStroke({ brush }: { brush: PaintBrush }) {
-  const painter = brushMonster(brush, 0);
-  return (
-    <div className="paint-hello" aria-hidden style={{ '--paint-color': colorOf(painter) } as CSSProperties}>
-      <MonsterArt kind={painter} />
-      <svg className="paint-trace" viewBox="0 0 400 140" fill="none" preserveAspectRatio="none">
-        <path
-          d="M12 111 C80 111 75 11 147 38 S215 157 293 93 Q320 70 359 45"
-          stroke="currentColor" strokeWidth="4" strokeLinecap="round"
-          strokeDasharray="3 13" vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      <Icon name="note" className="paint-trace-note" />
-      <Icon name="brush" className="paint-trace-brush" />
-      <span>Draw your music!</span>
-    </div>
-  );
-}
-
 let greeted = false;
 
 export function PaintScreen() {
@@ -181,6 +163,9 @@ export function PaintScreen() {
   const beatsRef = useRef<HTMLDivElement>(null);
   const ribbonRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
+  const bandRef = useRef<HTMLDivElement>(null);
+  const draftRef = useRef<HTMLCanvasElement>(null);
   const fxRef = useRef<HTMLCanvasElement>(null);
   const live = useRef<{ pointerId: number; stroke: Stroke; lastLane: number; lastX: number; lastNoteAt: number; notes: number } | null>(null);
   const erasing = useRef<{ pointerId: number; ids: Set<string> } | null>(null);
@@ -202,7 +187,7 @@ export function PaintScreen() {
       const r = { width: wrap.clientWidth, height: wrap.clientHeight };
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       size.current = { w: r.width, h: r.height };
-      for (const c of [canvasRef.current, fxRef.current]) {
+      for (const c of [canvasRef.current, draftRef.current, fxRef.current]) {
         if (!c) continue;
         c.width = Math.round(r.width * dpr);
         c.height = Math.round(r.height * dpr);
@@ -211,6 +196,7 @@ export function PaintScreen() {
         c.getContext('2d')?.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       redraw();
+      drawDraft();
     };
     const ro = new ResizeObserver(fit);
     ro.observe(wrap);
@@ -226,6 +212,15 @@ export function PaintScreen() {
     ctx.clearRect(0, 0, w, h);
     const strokes = getState().project.painting.strokes;
     for (const s of strokes) if (!hiddenRef.current.has(s.id)) drawStroke(ctx, s, w, h);
+  };
+
+  // A long drawing stays on the lower canvas. Only the newest line needs
+  // repainting under a moving finger, even with hundreds of previous marks.
+  const drawDraft = () => {
+    const ctx = draftRef.current?.getContext('2d');
+    if (!ctx) return;
+    const { w, h } = size.current;
+    ctx.clearRect(0, 0, w, h);
     if (live.current) drawStroke(ctx, live.current.stroke, w, h);
   };
 
@@ -320,12 +315,28 @@ export function PaintScreen() {
     else studio.hitMonster(monster, laneForY(y), 0.55 + weight * 0.4);
   };
 
+  const showTip = (x: number, y: number) => {
+    const tip = tipRef.current;
+    if (!tip) return;
+    tip.hidden = false;
+    tip.style.transform = `translate(${x * size.current.w}px, ${y * size.current.h}px)`;
+    // Retain the true stroke position, while showing the quantised pitch row.
+    const guide = bandRef.current;
+    if (guide && live.current) {
+      const band = LANE_BANDS[laneForY(y)];
+      guide.hidden = false;
+      guide.style.top = `${band.top}%`;
+      guide.style.height = `${band.height}%`;
+    }
+  };
+
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     if (live.current || erasing.current) return;
     wrapRef.current?.setPointerCapture?.(e.pointerId);
     const { x, y } = norm(e);
     if (tool === 'eraser') {
+      showTip(x, y);
       erasing.current = { pointerId: e.pointerId, ids: new Set() };
       eraseAt(x, y);
       return;
@@ -340,8 +351,9 @@ export function PaintScreen() {
       lastNoteAt: performance.now(),
       notes: 1,
     };
+    showTip(x, y);
     singAt(brush, y, 0, weight);
-    redraw();
+    drawDraft();
   };
 
   const eraseAt = (x: number, y: number) => {
@@ -363,12 +375,14 @@ export function PaintScreen() {
     if (erasing.current) {
       if (e.pointerId !== erasing.current.pointerId) return;
       const { x, y } = norm(e);
+      showTip(x, y);
       eraseAt(x, y);
       return;
     }
     const l = live.current;
     if (!l || l.pointerId !== e.pointerId) return;
     const { x, y } = norm(e);
+    showTip(x, y);
     const pts = l.stroke.points;
     const { w, h } = size.current;
     const dx = (x - pts[pts.length - 2]) * w;
@@ -386,12 +400,13 @@ export function PaintScreen() {
       l.lastX = e.clientX;
       l.lastNoteAt = now;
     }
-    redraw();
+    drawDraft();
   };
 
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (erasing.current) {
       if (e.pointerId !== erasing.current.pointerId) return;
+      if (tipRef.current) tipRef.current.hidden = true;
       const ids = [...erasing.current.ids];
       erasing.current = null;
       if (e.type === 'pointerup' && ids.length) commit((p) => eraseStrokes(p, ids));
@@ -401,6 +416,9 @@ export function PaintScreen() {
     const l = live.current;
     if (!l || l.pointerId !== e.pointerId) return;
     live.current = null;
+    drawDraft();
+    if (tipRef.current) tipRef.current.hidden = true;
+    if (bandRef.current) bandRef.current.hidden = true;
     wrapRef.current?.removeAttribute('data-drawing');
     const stroke = l.stroke;
     if (stroke.points.length === 2 && stroke.kind === 'line') stroke.points.push(stroke.points[0], stroke.points[1]);
@@ -408,7 +426,11 @@ export function PaintScreen() {
   };
 
   return (
-    <section className="paint" aria-label="Sound Painting">
+    <section
+      className="paint"
+      aria-label="Sound Painting"
+      style={{ '--paint-color': colorOf(brushMonster(brush, 0)) } as CSSProperties}
+    >
       <div
         ref={wrapRef}
         className="paint-canvas"
@@ -457,9 +479,12 @@ export function PaintScreen() {
             ))}
           </div>
         )}
+        <div className="paint-highlight" ref={bandRef} hidden aria-hidden />
         <canvas ref={canvasRef} />
+        <canvas ref={draftRef} className="paint-draft" />
         <canvas ref={fxRef} className="paint-fx" />
-        {painting.strokes.length === 0 && tool !== 'eraser' && <FirstStroke brush={brush} />}
+        <div className="paint-tip" ref={tipRef} hidden aria-hidden />
+        {painting.strokes.length === 0 && <PaintGuide painter={brushMonster(brush, 0)} tool={tool} />}
       </div>
 
       <div className="paint-bar">
@@ -495,7 +520,11 @@ export function PaintScreen() {
                 singAt(b, 0.4, 0, 0.6);
               }}
             >
-              {b !== 'rainbow' ? <MonsterArt kind={b} /> : <Icon name="stars" />}
+              <span className="paint-pot" aria-hidden>
+                {b !== 'rainbow' ? <MonsterArt kind={b} /> : <Icon name="stars" />}
+              </span>
+              {brush === b && tool !== 'eraser' && <span className="pot-check" aria-hidden><Icon name="check" /></span>}
+              <span className="paint-brush-name" aria-hidden>{b === 'rainbow' ? 'Rainbow' : MONSTERS[b].name}</span>
             </button>
           ))}
         </div>

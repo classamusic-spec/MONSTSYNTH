@@ -35,6 +35,7 @@ import { emitFrame, emitNote, emitStudioEvent, type NoteVisual } from './visualB
 // ─────────────────────────────────────────────────────────────────────────────
 
 interface LiveNote {
+  piano?: number;
   id: number;
   trackId: string;
   monster: MonsterKind;
@@ -275,7 +276,7 @@ function patternOf(notes: readonly NoteEvent[]): string {
 }
 
 function trackSignature(t: Track): string {
-  return `${t.monster}|${t.preset}|${t.fx.echo}|${t.fx.gloop}|${t.fx.chomper}|${t.fx.wiggle}|${t.volume}`;
+  return `${t.monster}|${t.preset}|${t.fx.echo}|${t.fx.gloop}|${t.fx.chomper}|${t.fx.wiggle}|${t.fx.motion ?? ''}|${t.volume}`;
 }
 
 class Studio {
@@ -394,6 +395,7 @@ class Studio {
     window.addEventListener('blur', () => this.releaseAll());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        this.releaseMic();
         this.lessonStop();
         this.stop();
         this.releaseAll();
@@ -522,7 +524,7 @@ class Studio {
     const tone = expr.tone ?? 0;
     const size = expr.size ?? 0;
     const bend = expr.bend ?? 0;
-    const req = noteRequest(s.project, track.monster, track.id, step, { vel, tone, size, bend });
+    const req = noteRequest(s.project, track.monster, track.id, step, { vel, tone, size, bend, piano: expr.piano });
     // Flam guard: playing along with a drum the loop is hitting right now, the
     // loop's hit is the one heard (it is on the beat). The touch still shows and records.
     const flam = track.monster === 'boom' && s.transport.playing && this.seqHitNear(track.id, step, ctx.currentTime);
@@ -530,9 +532,9 @@ class Studio {
     const id = ++this.liveSeq;
     const recordable = opts.record !== false;
     const t0 = ctx.currentTime - touchLag(opts.at);
-    const live: LiveNote = { id, trackId, monster: track.monster, step, vel, tone, size, bend, voice, t0, rec: null, recordable };
+    const live: LiveNote = { id, piano: expr.piano, trackId, monster: track.monster, step, vel, tone, size, bend, voice, t0, rec: null, recordable };
     this.live.set(id, live);
-    emitNote({ trackId, monster: track.monster, step, vel, dur: 0.35, source: 'live' });
+    emitNote({ trackId, monster: track.monster, step, piano: expr.piano, vel, dur: 0.35, source: 'live' });
     if (recordable && (s.transport.recording || s.transport.armed)) this.recordStart(live);
     return id;
   }
@@ -799,8 +801,8 @@ class Studio {
       if (now - this.lastQuietPreview < QUIET_PREVIEW_MS) return;
       this.lastQuietPreview = now;
       // Taking a stone away makes only a soft blip, so it never sounds like an add.
-      if (tapped) this.hit(track.id, tapped.step, { vel: 0.8 }, { record: false });
-      else if (removed.length > 0) this.hit(track.id, removed[0].step, { vel: 0.3 }, { record: false });
+      if (tapped) this.hit(track.id, tapped.step, { vel: 0.8, piano: tapped.piano }, { record: false });
+      else if (removed.length > 0) this.hit(track.id, removed[0].step, { vel: 0.3, piano: removed[0].piano }, { record: false });
       return;
     }
     // A bead caught up by an edit just now (a drawn one) that moved key before its
@@ -844,8 +846,8 @@ class Studio {
     const p = getState().project;
     const vel = tapped.vel * 0.6;
     const durSec = Math.max(0.05, tapped.dur * (60 / p.tempo));
-    engine.trigger(noteRequest(p, track.monster, track.id, tapped.step, { vel, tone: 0 }), when, durSec);
-    this.queueVisual(when, { trackId: track.id, monster: track.monster, step: tapped.step, vel, dur: durSec, source: 'live' });
+    engine.trigger(noteRequest(p, track.monster, track.id, tapped.step, { vel, tone: 0, piano: tapped.piano }), when, durSec);
+    this.queueVisual(when, { trackId: track.id, monster: track.monster, step: tapped.step, piano: tapped.piano, vel, dur: durSec, source: 'live' });
     this.lastPreview = { beat: line, when };
   }
 
@@ -862,8 +864,8 @@ class Studio {
     const p = getState().project;
     this.noteSeqHit(track.id, n.step, when);
     const durSec = Math.max(0.05, n.dur * (60 / p.tempo));
-    const voice = engine.trigger(noteRequest(p, track.monster, track.id, n.step, { vel: n.vel, tone: n.tone }), when, durSec);
-    this.queueVisual(when, { trackId: track.id, monster: track.monster, step: n.step, vel: n.vel, dur: durSec, source: 'loop', noteId: n.id });
+    const voice = engine.trigger(noteRequest(p, track.monster, track.id, n.step, n), when, durSec);
+    this.queueVisual(when, { trackId: track.id, monster: track.monster, step: n.step, piano: n.piano, vel: n.vel, dur: durSec, source: 'loop', noteId: n.id });
     this.gridInjected.set(n.id, { voice, when, occ, step: n.step });
   }
 
@@ -891,8 +893,8 @@ class Studio {
   }
 
   /** A row head on the grid: the drum (or note) sounds at once, and nothing is recorded. */
-  auditionStep(trackId: string, step: number, vel = 0.8) {
-    this.hit(trackId, step, { vel }, { record: false });
+  auditionStep(trackId: string, step: number, vel = 0.8, piano?: number) {
+    this.hit(trackId, step, { vel, piano }, { record: false });
   }
 
   /** Waiting for the first stone to start the loop (for the Coach's Play hint). */
@@ -988,7 +990,7 @@ class Studio {
       snap: drum ? caps.drumSnap : undefined,
     });
     const info = MONSTERS[live.monster];
-    const note = { beat: place.beat, dur: info.sustain ? 0.25 : 0.5, step: live.step, vel: live.vel, tone: live.tone };
+    const note = { beat: place.beat, dur: info.sustain ? 0.25 : 0.5, step: live.step, vel: live.vel, tone: live.tone, ...(live.piano !== undefined ? { piano: live.piano } : {}) };
     const noteId = this.commitRecorded(live.trackId, live.monster, note, place.absBeat, abs, grid);
     live.rec = { noteId, startAbs: place.absBeat };
   }
@@ -1431,11 +1433,11 @@ class Studio {
     this.noteSeqHit(e.channelId, e.note.step, when);
     const spb = 60 / p.tempo;
     const durSec = Math.max(0.05, e.note.dur * spb);
-    engine.trigger(noteRequest(p, e.monster, e.channelId, e.note.step, { vel: e.note.vel, tone: e.note.tone }), when, durSec);
+    engine.trigger(noteRequest(p, e.monster, e.channelId, e.note.step, e.note), when, durSec);
     this.queueVisual(when, {
       trackId: e.trackId,
       monster: e.monster,
-      step: e.note.step,
+      step: e.note.step, piano: e.note.piano,
       vel: e.note.vel,
       dur: durSec,
       source: e.source === 'paint' ? 'paint' : 'loop',
@@ -1557,11 +1559,11 @@ class Studio {
     const spb = 60 / p.tempo;
     // A long note rings a little past the end of the preview, never for its whole length.
     const durSec = Math.max(0.05, Math.min(e.note.dur, e.end - e.note.beat + 0.5) * spb);
-    const voice = engine.trigger(noteRequest(p, e.monster, e.channelId, e.note.step, { vel: e.note.vel, tone: e.note.tone }), when, durSec);
+    const voice = engine.trigger(noteRequest(p, e.monster, e.channelId, e.note.step, e.note), when, durSec);
     const now = this.ctx?.currentTime ?? 0;
     this.auditionVoices = this.auditionVoices.filter((v) => v.endTime > now);
     if (voice) this.auditionVoices.push(voice);
-    this.queueVisual(when, { trackId: e.trackId, monster: e.monster, step: e.note.step, vel: e.note.vel, dur: durSec, source: 'loop', noteId: e.note.id });
+    this.queueVisual(when, { trackId: e.trackId, monster: e.monster, step: e.note.step, piano: e.note.piano, vel: e.note.vel, dur: durSec, source: 'loop', noteId: e.note.id });
   }
 
   /**
@@ -1632,7 +1634,7 @@ class Studio {
 
   /** Protect the recording even while the browser is opening the microphone. */
   get micBusy(): boolean {
-    return this.micOpening || this.micRecording;
+    return this.mic !== null;
   }
 
   /** The channel the sky's bells ring on: Spark's own sound, kept by the studio (like painting's). */
@@ -1780,17 +1782,7 @@ class Studio {
 
   // ── Mimic's microphone ────────────────────────────────────────────────────
 
-  private micOpening = false;
   private micRecording = false;
-  private micIdle: ReturnType<typeof setTimeout> | null = null;
-
-  /** The microphone is only open while it is needed; the browser's mic light goes off soon after. */
-  private scheduleMicRelease() {
-    if (this.micIdle) clearTimeout(this.micIdle);
-    this.micIdle = setTimeout(() => {
-      if (!this.micRecording) this.releaseMic();
-    }, 15000);
-  }
 
   micAvailable(): boolean {
     return micSupported() && getState().settings.micAllowed;
@@ -1798,53 +1790,65 @@ class Studio {
 
   /** Grown-up flow: request the permission while the parent is present. */
   async requestMic(): Promise<boolean> {
-    if (!micSupported()) return false;
+    if (!micSupported() || this.micBusy) return false;
+    let probe: MicCapture | undefined;
     try {
       const ctx = this.ctx ?? getAudioContext();
       this.ctx = ctx;
-      this.mic ??= new MicCapture(ctx);
-      await this.mic.open();
-      // Permission granted; close again until Mimic actually listens.
-      this.releaseMic();
-      return true;
+      this.mic = probe = new MicCapture(ctx);
+      await probe.open();
+      return this.mic === probe;
     } catch {
       return false;
+    } finally {
+      probe?.close();
+      if (this.mic === probe) this.mic = null;
     }
   }
 
   async startVoiceRecording(): Promise<boolean> {
-    if (!this.micAvailable() || !this.ctx || getState().resting || this.micBusy) return false;
-    this.micOpening = true;
+    if (!this.micAvailable() || !this.ctx || document.hidden || getState().resting || this.micBusy) return false;
+    // Each press owns its capture. A browser permission grant may arrive
+    // after cancellation, navigation or even the start of a newer press.
+    const mic = new MicCapture(this.ctx);
+    this.mic = mic;
     try {
-      if (this.micIdle) clearTimeout(this.micIdle);
-      this.mic ??= new MicCapture(this.ctx);
-      await this.mic.open();
-      this.mic.start();
+      await mic.open();
+      if (this.mic !== mic || document.hidden || !this.micAvailable() || getState().resting) {
+        mic.close();
+        if (this.mic === mic) this.mic = null;
+        return false;
+      }
+      mic.start();
       this.micRecording = true;
       this.tickler.resetAll(); // a laugh still ringing would be in the word
       return true;
     } catch {
-      this.micRecording = false;
+      // MediaRecorder can fail after the browser has opened a real stream.
+      if (this.mic === mic) this.releaseMic();
+      else mic.close();
       return false;
-    } finally {
-      this.micOpening = false;
     }
   }
 
   /** Stop, clean up the sound, store it on this device, and teach it to Mimic. */
   async finishVoiceRecording(trackId: string): Promise<boolean> {
     const mic = this.mic;
-    if (!mic || !this.micRecording) {
-      this.micRecording = false;
-      return false;
-    }
+    if (!mic || !this.micRecording) return false;
+    const projectId = getState().project.id;
     this.micRecording = false;
     const buffer = await mic.stop().catch(() => null);
-    this.scheduleMicRelease();
-    if (!buffer || !this.engine) return false;
+    if (this.mic !== mic) return false;
+    this.releaseMic();
+    const stillHere = () => {
+      const { project, settings } = getState();
+      return settings.micAllowed && project.id === projectId && project.tracks.some((t) => t.id === trackId && t.monster === 'mimic');
+    };
+    if (!buffer || !this.engine || !stillHere()) return false;
     const sampleId = newId('v');
-    this.sampleCache.set(sampleId, buffer);
     await saveSample(sampleId, audioBufferToWav(buffer));
+    if (!stillHere()) return false;
+    this.sampleCache.set(sampleId, buffer);
     this.channelSample.set(trackId, sampleId);
     this.engine.setSample(trackId, buffer);
     commit((p) => setTrackSample(p, trackId, sampleId));
@@ -1853,9 +1857,7 @@ class Studio {
   }
 
   cancelVoiceRecording() {
-    this.micRecording = false;
-    void this.mic?.stop().catch(() => null);
-    this.scheduleMicRelease();
+    this.releaseMic();
   }
 
   releaseMic() {

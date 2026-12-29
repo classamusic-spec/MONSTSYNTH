@@ -47,9 +47,53 @@ const contrastOf = (els) =>
 await page.locator('.dock-btn[data-screen="learn"]').click();
 await page.waitForTimeout(300);
 const lessonCards = page.locator('.lesson-card:not(.lesson-first-beat)');
-check('Learn shows the song shelf', (await lessonCards.count()) === 8, `${await lessonCards.count()} songs`);
+check('Learn shows the song shelf', (await lessonCards.count()) === 11, `${await lessonCards.count()} songs`);
 check('the first-beat card leads the shelf', (await page.locator('.lesson-shelf .lesson-card').first().getAttribute('data-song')) === 'first-beat');
 await shot('learn-shelf-tablet');
+
+// Compare what the ear game asks against the two notes that actually sound.
+// Replays and retries keep the pair. Progress belongs to this round of play only.
+const beforeEar = await S();
+await page.evaluate(() => {
+  window.earNotes = [];
+  window.stopEarLog = window.__monster.bus.onNote((v) => {
+    if (v.noteId?.startsWith('lesson:ear-')) window.earNotes.push(v.step);
+  });
+});
+const listenPair = async () => {
+  await page.locator('.ear-game[data-phase="answer"]').waitFor({ timeout: 5000 });
+  return page.evaluate(() => window.earNotes.splice(0));
+};
+await page.locator('.ear-launch').click();
+const directions = new Set();
+const gaps = [];
+for (let i = 0; i < 5; i++) {
+  const pair = await listenPair();
+  const up = pair[1] > pair[0];
+  gaps.push(Math.abs(pair[1] - pair[0]));
+  directions.add(up);
+  if (i === 0) {
+    await page.getByRole('button', { name: 'Replay', exact: true }).click();
+    check('ear training replays the same two notes', pair.length === 2 && String(await listenPair()) === String(pair));
+    await page.locator(`.ear-answer[data-up="${!up}"]`).click();
+    const retry = await listenPair();
+    const hint = await page.getByRole('button', { name: 'Hint', exact: true }).getAttribute('aria-pressed');
+    check('a slip gives a visual hint and repeats the question', hint === 'true' && String(retry) === String(pair));
+  }
+  await page.locator(`.ear-answer[data-up="${up}"]`).click();
+  await page.locator('.ear-next').waitFor({ timeout: 2500 });
+  if (i < 4) await page.locator('.ear-next').click();
+}
+check('both directions, from big leaps to one step', directions.size === 2 && gaps.join(',') === '5,4,3,2,1');
+check('five good answers earn five practice stars', (await page.locator('.ear-score [data-earned="true"]').count()) === 5);
+await page.locator('.ear-next').click();
+await page.evaluate(() => window.stopEarLog());
+await page.getByRole('button', { name: 'Other songs' }).click();
+const afterEar = await S();
+check('leaving ear training stops the teacher and preserves the song and lesson stars',
+  !(await page.evaluate(() => window.__monster.studio.lessonPlaying)) &&
+  JSON.stringify(beforeEar.project) === JSON.stringify(afterEar.project) &&
+  JSON.stringify(beforeEar.settings.lessonStars) === JSON.stringify(afterEar.settings.lessonStars));
 
 await page.locator('.lesson-card[data-song="hot-cross-buns"]').click();
 await page.waitForTimeout(250);
@@ -240,7 +284,7 @@ await page.evaluate(() => window.__monster.actions.updateSettings({ noteNames: '
 await page.getByRole('button', { name: 'Other songs' }).click();
 await page.locator('.lesson-card[data-song="hot-cross-buns"]').click();
 await page.evaluate(async () => {
-  const { onNote } = await import('/src/studio/visualBus.ts');
+  const { onNote } = window.__monster.bus;
   await new Promise((resolve) => {
     let n = 0;
     const off = onNote((v) => {

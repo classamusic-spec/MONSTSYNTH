@@ -33,6 +33,16 @@ function antennae({ root, coat, material }: Rig): Gesture {
       const s = sides[i];
       tip.rotation.z = s * (0.054 * Math.sin(2.6 * t + i) + 0.24 * p.sing);
       tip.rotation.x = 0.12 * Math.sin(2.6 * t + i);
+      if (!p.motion) {
+        tip.scale.setScalar(1);
+        return;
+      }
+      const m = p.motion;
+      // Diffuse the spring down the two stalks with a little phase lag.
+      const wiggle = m.solo * Math.sin(16 * m.progress + i * .92) + (p.happy ? .84 * Math.sin(t * 18 + i) : 0);
+      tip.rotation.z += s * (.414 * wiggle + .262 * m.attack * (2 * m.pitch - 1)) - .208 * m.beat - .112 * p.x;
+      tip.rotation.x += .29 * wiggle;
+      tip.scale.setScalar(1 + .076 * wiggle + .079 * m.attack);
     });
 }
 
@@ -119,35 +129,56 @@ function boom({ extras, coat, root, material, accessory }: Rig): Gesture | undef
   if (accessory === 'headphones') hair.scale.y = 0.762;
   return (p, t) => {
     hair.rotation.z = 0.054 * Math.sin(t * 2.8) - p.sing * 0.178;
+    if (p.motion) {
+      const m = p.motion;
+      hair.rotation.z += .32 * m.solo * Math.cos(8 * Math.PI * m.progress) + .23 * (m.attack * m.side + m.beat);
+    }
   };
 }
 
-function grumble({ extras }: Rig) {
+function grumble({ extras, root, material }: Rig): Gesture {
+  const ridge = new Part();
   const lime: Dye = ['74ffb0', '018658', 0.33];
   for (let i = -2; i <= 2; i++) {
     const angle = i * 0.482;
     const high = 0.298 - 0.035 * Math.abs(i);
-    extras.oval(lime, [0.674 * Math.sin(angle), 0.666 * Math.cos(angle) - 0.132, -0.014], [0.166, high, 0.147], [0, 0, -angle], 18);
+    ridge.oval(lime, [0.674 * Math.sin(angle), 0.666 * Math.cos(angle) - 0.132, -0.014], [0.166, high, 0.147], [0, 0, -angle], 18);
   }
   for (const s of sides) {
     extras.oval(['368b3e', '0c693c', 0.0], [s * 0.069, -0.177, 0.606], [0.023, 0.038, 0.014], [0, 0, -s * 0.298]);
   }
+  const spines = ridge.join(root, material, 'spines');
+  return (p, t) => {
+    const m = p.motion;
+    const perk = m ? .124*m.attack + .174*m.solo + .092*Math.abs(m.beat) : 0;
+    spines.scale.y = 1 + perk;
+    spines.rotation.z = m ? -.14*m.beat + .16*m.attack*m.side + .17*m.solo*Math.sin(9*m.progress)
+      + (p.happy ? .156*Math.sin(t*18) : .025*Math.sin(t*1.6)) : 0;
+  };
 }
 
-function spark({ extras, root, material }: Rig): Gesture {
+function spark({ root, material }: Rig): Gesture {
   const glints = sides.map((s) => {
     const twinkle = new Part();
     for (const a of [0, Math.PI / 2]) {
       twinkle.oval(gold, [0, 0, 0], [0.024, 0.108, 0.044], [0, 0, a]);
     }
     const at: XYZ = s === 1 ? [0.784, 0.529, 0.193] : [-0.72, -0.539, 0.072];
-    extras.ball(icing, [at[0] + s * 0.084, at[1] + 0.14, 0.19], 0.037);
-    return twinkle.join(root, material, 'glint', at);
+    twinkle.ball(icing, [s * 0.084, 0.14, 0.02], 0.037);
+    return { glint: twinkle.join(root, material, 'glint', at), at };
   });
   return (p, t) =>
-    glints.forEach((g, i) => {
+    glints.forEach(({ glint:g, at }, i) => {
       g.rotation.z = 0.326 * Math.sin(t * 3 + i);
       g.scale.setScalar(0.85 + 0.153 * Math.cos(t * 3 + i) + 0.49 * p.sing);
+      g.position.set(...at);
+      if (!p.motion) return;
+      const m = p.motion;
+      const orbit = -.72*m.solo*Math.sin(m.progress*6.28) + .39*m.side*m.attack + .197*m.beat
+        + (p.happy ? .31*Math.sin(t*14) : 0);
+      const c = Math.cos(orbit), s = Math.sin(orbit);
+      g.position.set(at[0]*c-at[1]*s, at[0]*s+at[1]*c, at[2] + .31 * Math.abs(orbit));
+      g.rotation.z += 2.8 * orbit;
     });
 }
 
@@ -171,6 +202,10 @@ function puff({ root, material }: Rig): Gesture {
   const tuft = cloud.join(root, material, 'billow', [-0.097, 0.418, 0.045]);
   return (p, t) => {
     tuft.rotation.z = 0.105 * Math.sin(t * 1.797) + 0.109 * p.sing;
+    const m = p.motion;
+    const breeze = m ? m.solo*Math.cos(6.28*m.progress) + .62*m.beat + .75*m.side*m.attack + (p.happy ? .7*Math.sin(t*11) : 0) : 0;
+    tuft.rotation.z += .284*breeze;
+    tuft.scale.y = 1 + .159*breeze;
   };
 }
 
@@ -226,7 +261,15 @@ function mimic({ root, extras, material, coat, accessory }: Rig): Gesture {
     );
   return (p, t) =>
     ears.forEach((ear, i) => {
-      ear.rotation.z = sides[i] * (0.058 * Math.sin(3.4 * t + i) + p.sing * 0.292);
+      const side = sides[i];
+      ear.rotation.z = side * (0.058 * Math.sin(3.4 * t + i) + p.sing * 0.292);
+      const m = p.motion;
+      // One ear cups the incoming sound and the other flaps in reply.
+      const flap = m ? m.solo*Math.sin(12.56*m.progress + i*Math.PI) + .48*side*m.beat
+        + .73*m.attack*side*m.side + (p.happy ? .8*Math.sin(t*19+i) : 0) : 0;
+      ear.rotation.z += side * (.317 * flap + .333 * (m?.answer ?? 0));
+      ear.rotation.y = side * (.511 * flap - .338 * (m?.answer ?? 0));
+      ear.scale.y = 1 + .115 * flap;
     });
 }
 
@@ -237,8 +280,7 @@ export function details(rig: Rig): Gesture | undefined {
     case 'boom':
       return boom(rig);
     case 'grumble':
-      grumble(rig);
-      return;
+      return grumble(rig);
     case 'spark':
       return spark(rig);
     case 'puff':
@@ -305,14 +347,49 @@ export function hands({ kind, root, wrist, palms, coat }: Rig): Gesture | undefi
       const beat = p.sing * (1 + 0.18 * accent);
       const rise = p.happy ? (high ? 0.594 : 1.348) : beat * (sleepy ? 0.648 : drummer ? 1.399 : high ? 0.305 : 1.202);
       const wave = high && !p.reduced ? Math.sin(t * 8.73) * Math.max(0, Math.cos(1.59 * t)) ** 2 : 0;
-      const angle = p.sleeping ? -1.584 : base + 0.095 * sway + rise + wave * 0.14;
-      arm.rotation.z = s * angle;
+      let angle = p.sleeping ? -1.584 : base + 0.095 * sway + rise + wave * 0.14;
+      let wrist = 0;
       arm.rotation.y = -s * (p.sleeping ? 0.467 : sleepy ? 0.319 : 0.057 + 0.086 * sway);
       arm.rotation.x = p.sleeping ? 0 : 0.1 * sway + (drummer ? 0.318 : 0.113) * p.sing * accent;
+      if (p.motion) {
+        const m = p.motion;
+        const beat = m.beat * s;
+        const strike = m.attack * m.side * s;
+        const phase = m.progress * 2 * Math.PI;
+        const flutter = p.happy ? Math.sin(t * 19 + 2*i) : 0;
+        switch (kind) {
+          case 'bloop':
+            angle += m.solo * (high ? .26 : .927) + .36*beat + .23*strike + .24*flutter;
+            wrist = .54*m.solo*Math.sin(phase*3+s) + .31*flutter;
+            break;
+          case 'boom': {
+            // Alternate a downward strike and an opposite backswing.
+            const drum = m.solo*Math.sin(phase*4)*s + .83*strike + .45*beat + .51*flutter;
+            angle += .63*m.solo - .987*drum;
+            arm.rotation.x += .585*drum;
+            wrist = -.355*drum;
+            break;
+          }
+          case 'grumble':
+            angle += 1.514*m.solo + .54*beat + .357*m.attack + .14*flutter;
+            wrist = -.379*m.solo + .34*beat;
+            break;
+          case 'puff':
+            angle += m.solo*((high ? -.187 : .666) + .65*Math.sin(phase+s)) + .416*beat + .285*strike;
+            wrist = .477*m.solo*Math.cos(phase+s) + .337*flutter;
+            break;
+          case 'mimic':
+            angle += m.solo*(.416-.59*Math.sin(phase*2)*s) + .457*beat + .446*m.answer;
+            wrist = .579*m.answer + .29*flutter + .273*strike;
+            break;
+        }
+      }
+      angle = Math.max(-1.75, Math.min(1.33, angle));
+      arm.rotation.z = s * angle;
       center.set(0.243, 0.087, 0.16).multiply(arm.scale).applyQuaternion(arm.quaternion).add(arm.position);
       palms.setComponent(i * 2, center.x).setComponent(i * 2 + 1, center.y);
       const relaxed = !high && !drummer && !sleepy && !p.happy ? 0.504 * (1 - p.sing) : 0;
-      turn(p.sleeping ? -0.652 : -angle * 0.43 + 0.096 * sway + wave * 0.372 - beat * 0.106 - relaxed);
+      turn(p.sleeping ? -0.652 : -angle * 0.43 + 0.096 * sway + wave * 0.372 - beat * 0.106 - relaxed + wrist);
     });
 }
 
@@ -336,7 +413,9 @@ export function feet({ kind, root, material, coat }: Rig): Gesture | undefined {
   return (p, t) =>
     pads.forEach((foot, i) => {
       const stomp = Math.max(0, Math.sin(t * (big ? 7.2 : 13.9)) * sides[i]) * p.sing;
-      const kick = p.happy && !p.reduced ? 0.5 + 0.5 * Math.sin(t * 9.2 + i * Math.PI) : stomp;
+      const m = p.motion;
+      const steps = m ? .84 * Math.max(0, sides[i] * m.beat) + m.solo * Math.max(0, sides[i] * Math.cos((kind === 'boom' ? 8 : 2)*Math.PI*m.progress)) : 0;
+      const kick = p.happy && !p.reduced ? 0.5 + 0.5 * Math.sin(t * 9.2 + i * Math.PI) : Math.max(stomp, Math.min(1, steps));
       foot.position.y = -0.743 + (big ? 0.046 : 0.08) * kick;
       foot.position.z = (big ? 0.311 : 0.246) + 0.075 * kick;
       foot.rotation.x = -0.332 * kick;
