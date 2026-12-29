@@ -12,7 +12,9 @@ import {
 } from 'react';
 import { BEAD_KEYS, cellOf, cellState, fineSlot, foldDrumRows, gridColumns, hasGridFace, projectGrid, writeCell, type CellTarget, type CellWrite } from '../../magic/steps';
 import { wrap } from '../../magic/timing';
-import { moveCellEdit, setCellEdit } from '../../model/edits';
+import { keyNames } from '../../magic/noteNames';
+import { moveRollCell, rollNotes, rollPitch, rollVoice, writeRollCell } from '../../magic/piano';
+import { editActiveClip, moveCellEdit, replaceLoopNotes } from '../../model/edits';
 import { gridColumnCap, MODE_CAPS, MONSTERS } from '../../model/monsters';
 import { activeClip } from '../../model/project';
 import type { MonsterKind, NoteEvent, Project, Track } from '../../model/types';
@@ -22,10 +24,11 @@ import { onFrame, onNote } from '../../studio/visualBus';
 import { glow } from '../common/glow';
 import { isReducedMotion } from '../hooks/useCaps';
 import { useKeyNames } from '../hooks/useKeyNames';
-import { BEAD_LANE } from './BeadLane';
+import { BEAD_LANE, PIANO_LANE } from './BeadLane';
 import { BeatRuler, gridTemplate } from './BeatRuler';
 import { AddFace, AddRowPicker, DRUM_LANE, rowSignature, type GridGeometry, type GridLane } from './DrumRows';
 import { SurfaceSide } from './SurfaceSide';
+import './pianoRoll.css';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BEAT HOP — the back of the keys: a grid for the monster in the spotlight. One
@@ -52,6 +55,8 @@ import { SurfaceSide } from './SurfaceSide';
 // ─────────────────────────────────────────────────────────────────────────────
 
 const NO_NOTES: NoteEvent[] = [];
+const ranges = ['All', 'High', 'Low'] as const;
+type Range = typeof ranges[number];
 const ALL_PADS = [0, 1, 2, 3, 4, 5, 6, 7];
 /** Four Maker drums plus one swappable row fit in the compact layout. */
 const PHONE = '(max-height: 559px)';
@@ -142,9 +147,15 @@ function laneFor(monster: MonsterKind): GridLane | null {
 }
 
 /** The grid face for the monster in the spotlight (nothing for a monster without one). */
-export function StepGrid({ track }: { track: Track }) {
-  const lane = laneFor(track.monster);
-  return lane ? <LaneGrid track={track} lane={lane} /> : null;
+export function StepGrid({ track, piano }: { track: Track; piano: boolean }) {
+  // A recording can be opened through Blocks, or after the layout was
+  // switched back to Pads. Do not collapse its keys, even on the last erase.
+  const [hasPiano, setHasPiano] = useState(false);
+  const recorded = track.monster !== 'boom' && !!activeClip(track)?.notes.some((n) => n.piano !== undefined);
+  if (recorded && !hasPiano) setHasPiano(true);
+  const lane = piano || recorded || hasPiano ? PIANO_LANE : laneFor(track.monster);
+  const tuning = useApp((s) => s.project.scale + ':' + s.project.key);
+  return lane ? <LaneGrid key={lane === PIANO_LANE ? tuning : 'grid'} track={track} lane={lane} /> : null;
 }
 
 function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
@@ -153,7 +164,12 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
   const beatsPerBar = useApp((s) => s.project.beatsPerBar);
   const caps = MODE_CAPS[mode];
   const clip = activeClip(track);
-  const notes = clip?.notes ?? NO_NOTES;
+  const piano = lane === PIANO_LANE;
+  const scale = useApp((s) => s.project.scale);
+  const songKey = useApp((s) => s.project.key);
+  const tuning = useMemo(() => ({ scale, key: songKey }), [scale, songKey]);
+  const original = clip?.notes ?? NO_NOTES;
+  const notes = useMemo(() => piano ? rollNotes(original, tuning) : original, [original, piano, tuning]);
   const cols = gridColumns(clip, loopBeats) ?? loopBeats;
   const lengthBeats = clip?.lengthBeats ?? loopBeats;
   const base = lane.base(caps);
@@ -176,7 +192,14 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
     [lane.folds, all, notes, base, fit, pins, onScreen],
   );
   if (!sameList(fold.shown, onScreen)) setOnScreen(fold.shown);
-  const rows = fold.shown;
+  // Zoom magnifies only the visible pitches. The entire loop continues
+  // playing and ruler taps audition the entire beat, including hidden keys.
+  const [range, setRange] = useState<Range>('All');
+  const rows = useMemo(() => {
+    if (range === 'Low') return fold.shown.filter((pitch) => pitch <= 6);
+    if (range === 'High') return fold.shown.filter((pitch) => pitch >= 6);
+    return fold.shown;
+  }, [fold.shown, range]);
   const folded = fold.folded;
   const sustain = lane.sustain(track.monster);
   const grid = useMemo(() => projectGrid(notes, lengthBeats, rows, { sustain }), [notes, lengthBeats, rows, sustain]);
@@ -186,8 +209,9 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
   // plays at the child's own pitch, so Mimic with a voice shows no letters).
   const info = MONSTERS[track.monster];
   const top = rows.length > 0 ? Math.max(...rows) : BEAD_KEYS - 1;
-  const { names, style: nameStyle } = useKeyNames(Math.max(BEAD_KEYS, top + 1));
-  const recorded = track.monster === 'mimic' && track.sampleId !== null;
+  const { names: locked, style: nameStyle } = useKeyNames(Math.max(BEAD_KEYS, top + 1));
+  const names = useMemo(() => piano ? keyNames(top + 1, 'chromatic', 0) : locked, [piano, top, locked]);
+  const recorded = !piano && track.monster === 'mimic' && track.sampleId !== null;
   const showNames = beads && !recorded && nameStyle !== 'off';
   const labels = useMemo(() => {
     const out = new Map<number, string>();
@@ -195,12 +219,18 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
     const seen = new Set<string>();
     for (const step of [...rows].sort((a, b) => a - b)) {
       const spoken = names[step]?.spoken;
-      if (recorded || !spoken) out.set(step, `${info.name} note ${step + 1}`);
+      if (piano) {
+        const octave = Math.floor((info.baseMidi + step) / 12) - 1;
+        const name = nameStyle === 'solfege' ? names[step].solfege : names[step].text;
+        const label = name + (step === 0 || step >= 12 ? octave : '');
+        const description = nameStyle === 'solfege' || names[step].accidental ? ', ' + spoken : '';
+        out.set(step, `${info.name}: ${label}${description}${step > 12 ? ', scale pad' : ''}`);
+      } else if (recorded || !spoken) out.set(step, `${info.name} note ${step + 1}`);
       else out.set(step, `${info.name}: ${spoken}${seen.has(spoken) ? ' (higher)' : ''}`);
       if (spoken) seen.add(spoken);
     }
     return out;
-  }, [beads, rows, names, recorded, info.name]);
+  }, [beads, rows, names, nameStyle, recorded, info.name, piano, info.baseMidi]);
   const spare = caps.gridAddRow && lane.kind === 'drums' ? ALL_PADS.slice(0, caps.drumPads).filter((p) => !all.includes(p)) : [];
   const addSlot = spare.length > 0 || folded.length > 0;
   // The '+' tray: closed, or open (from a touch, or from a keyboard: then focus moves in and back out).
@@ -230,8 +260,8 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
    */
   const undoStep = useRef<{ key: string; token: Project } | null>(null);
   // What imperative handlers need from the latest render.
-  const view = useRef({ rows, grid, cols, lengthBeats, notes, sustain });
-  view.current = { rows, grid, cols, lengthBeats, notes, sustain };
+  const view = useRef({ rows, grid, cols, lengthBeats, notes, original, sustain });
+  view.current = { rows, grid, cols, lengthBeats, notes, original, sustain };
 
   const register = useCallback((step: number, col: number, el: HTMLDivElement | null) => {
     if (el) cellEls.current.set(`${step}:${col}`, el);
@@ -298,7 +328,8 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
   const stateNow = (step: number, col: number) => {
     const t = getState().project.tracks.find((x) => x.id === track.id);
     const c = t ? activeClip(t) : null;
-    return cellState(c?.notes ?? NO_NOTES, step, col, c?.lengthBeats ?? view.current.lengthBeats);
+    const live = c?.notes ?? NO_NOTES;
+    return cellState(piano ? rollNotes(live, tuning) : live, step, col, c?.lengthBeats ?? view.current.lengthBeats);
   };
 
   const rowDefault = (step: number) => lane.rowDefault(step, MODE_CAPS[getState().settings.ageMode]);
@@ -331,12 +362,13 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
       trimPrevious: info.gridMono,
       maxNotes: info.maxClipNotes,
     };
-    const probe = writeCell(current ?? { id: '', lengthBeats: L, notes: [] }, w);
+    const before = current ?? { id: '', lengthBeats: L, notes: [] };
+    const probe = piano ? writeRollCell(before, w, tuning) : writeCell(before, w);
     if (probe.result === 'full') return refuse(step, col);
     if (probe.result === 'same') return;
     // While the band plays, only a gesture's first stone gets a preview (a swipe is heard as the loop plays it).
     const preview = first || !s.transport.playing ? 'tap' : 'none';
-    studio.stepEdit(t.id, (p) => setCellEdit(p, t.id, w), { col, coalesce: key, preview });
+    studio.stepEdit(t.id, (p) => replaceLoopNotes(p, t.id, probe.clip.notes), { col, coalesce: key, preview });
     if (target === 'off') {
       const el = cellEl(step, col);
       if (el) flash(el, 'stone-poof', 380);
@@ -349,7 +381,12 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
   const idsAt = (step: number, col: number) => {
     const t = getState().project.tracks.find((x) => x.id === track.id);
     const c = t ? activeClip(t) : null;
-    return (c?.notes ?? NO_NOTES).filter((n) => n.step === step && cellOf(n.beat, c!.lengthBeats).col === col).map((n) => n.id);
+    return (c?.notes ?? NO_NOTES).filter((n) => (piano ? rollPitch(n, tuning) : n.step) === step && cellOf(n.beat, c!.lengthBeats).col === col).map((n) => n.id);
+  };
+
+  const playRow = (row: number, velocity: number) => {
+    const voice = piano ? rollVoice(row, tuning) : { step: row };
+    studio.auditionStep(track.id, voice.step, velocity, voice.piano);
   };
 
   /** A bead dragged through the keys sounds each new key at once (but not more than every 60 ms; the last key always sounds). */
@@ -363,7 +400,7 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
       g.timer = null;
       g.last = performance.now();
       g.heard = step;
-      studio.auditionStep(track.id, step, GLISS_VEL);
+      playRow(step, GLISS_VEL);
       return;
     }
     g.timer ??= setTimeout(() => {
@@ -372,7 +409,7 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
       if (g.step === g.heard) return;
       g.last = performance.now();
       g.heard = g.step;
-      studio.auditionStep(track.id, g.step, GLISS_VEL);
+      playRow(g.step, GLISS_VEL);
     }, wait);
   };
 
@@ -383,7 +420,10 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
       g.holding.push(id);
     }
     const maxStep = view.current.rows[0] ?? BEAD_KEYS - 1;
-    if (!studio.stepEdit(track.id, (p) => moveCellEdit(p, track.id, col, from, to, maxStep), { col, coalesce: g.key, preview: 'none' })) return;
+    const edit = (p: Project) => piano
+      ? editActiveClip(p, track.id, (clip) => moveRollCell(clip, col, from, to, tuning))
+      : moveCellEdit(p, track.id, col, from, to, maxStep);
+    if (!studio.stepEdit(track.id, edit, { col, coalesce: g.key, preview: 'none' })) return;
     g.bead.set(col, to);
     g.shifted = true;
     glissando(to);
@@ -398,6 +438,7 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
   const beadUnder = (geo: Geo, row: number, col: number, x: number, y: number): number | null => {
     const lit = (r: number) => r >= 0 && r < geo.rows.length && stateNow(geo.rows[r].step, col) !== 'off';
     if (lit(row)) return geo.rows[row].step;
+    if (piano) return null; // Every part of the adjacent semitone must remain playable.
     let best: number | null = null;
     let bestD = Infinity;
     for (const r of [row - 1, row + 1]) {
@@ -469,7 +510,12 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
     // A quick finger skips beats: they get beads on the line between (a drawn tune has no holes).
     const dir = Math.sign(col - prev.col);
     for (let c = prev.col + dir; dir !== 0 && c !== col; c += dir) {
-      drawAt(g, Math.round(prev.step + ((step - prev.step) * (c - prev.col)) / (col - prev.col)), c);
+      // Extra scale rows above high C need not be a semitone apart.
+      const fraction = (c - prev.col) / (col - prev.col);
+      if (piano) {
+        const last = geo.rows.findIndex((r) => r.step === prev.step);
+        drawAt(g, geo.rows[Math.round(last + (row - last) * fraction)].step, c);
+      } else drawAt(g, Math.round(prev.step + (step - prev.step) * fraction), c);
     }
     drawAt(g, step, col);
   };
@@ -484,7 +530,7 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
   };
 
   const audition = (step: number) => {
-    studio.auditionStep(track.id, step, 0.85);
+    playRow(step, 0.85);
     const head = cellEl(step, -1)?.querySelector<HTMLElement>('.row-pad, .row-key');
     if (head && !isReducedMotion() && typeof head.animate === 'function') {
       head.animate([{ scale: '1' }, { scale: '0.86' }, { scale: '1.08' }, { scale: '1' }], { duration: 260, easing: 'ease-out' });
@@ -505,19 +551,21 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
   const rulerTap = (col: number) => {
     jump();
     const v = view.current;
-    const lit = col < 0 ? [] : v.rows.filter((_, r) => v.grid.cells[r]?.[col]?.state !== 'off').slice(0, 4);
+    const lit = col < 0 ? [] : piano
+      ? [...new Set(v.notes.filter((n) => cellOf(n.beat, v.lengthBeats).col === col).map((n) => n.step))].sort((a, b) => b - a)
+      : v.rows.filter((_, r) => v.grid.cells[r]?.[col]?.state !== 'off').slice(0, 4);
     if (lit.length === 0) studio.auditionStep(track.id, 2, 0.35);
     else {
-      // Two piano keys can share a nearby scale lane. Let the ruler play
-      // their actual recorded pitches, once each, up to the audition cap.
+      // Audition the original voices. A scale pad may sound a chord while
+      // a piano key in the same clip always sounds a single semitone.
       const pitches = new Set<string>();
       for (const step of lit) {
-        for (const n of v.notes) {
-          if (n.step !== step || cellOf(n.beat, v.lengthBeats).col !== col) continue;
-          const key = n.piano === undefined ? 's'+step : 'p'+n.piano;
+        for (const n of v.original) {
+          if ((piano ? rollPitch(n, tuning) : n.step) !== step || cellOf(n.beat, v.lengthBeats).col !== col) continue;
+          const key = n.piano === undefined ? 's' + n.step : 'p' + n.piano;
           if (pitches.has(key) || pitches.size >= 4) continue;
           pitches.add(key);
-          studio.auditionStep(track.id, step, 0.75, n.piano);
+          studio.auditionStep(track.id, n.step, 0.75, n.piano);
         }
       }
     }
@@ -766,7 +814,7 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
       onNote((v) => {
         if (v.trackId !== track.id || v.source === 'laugh' || v.source === 'sky') return;
         // The row lamp also answers an audition, which has no saved note ID.
-        const head = cellEl(v.step, -1);
+        const head = cellEl(piano ? rollPitch(v, tuning) : v.step, -1);
         if (head) glow(head, 155);
         if (!v.noteId) return;
         const at = view.current.grid.noteCell.get(v.noteId);
@@ -777,7 +825,7 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
         el.querySelector(FACE)?.animate([{ scale: '1' }, { scale: '1.09' }, { scale: '1' }], { duration: 180, easing: 'ease-out' });
         flash(el, 'stone-ring', 420);
       }),
-    [track.id],
+    [track.id, piano, tuning],
   );
 
   // Wand grooves and tunes cascade in from left to right; tidied notes slide to their
@@ -872,15 +920,40 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
     </button>
   );
 
+  const rangeControl = piano && (
+    <div className="roll-range" role="group" aria-label="Piano roll zoom">
+      {ranges.map((value) => (
+        <button
+          type="button"
+          key={value}
+          aria-label={value === 'All' ? 'Show all piano notes' : 'Zoom in on ' + value.toLowerCase() + ' notes'}
+          aria-pressed={range === value}
+          data-range={value}
+          onClick={() => {
+            if (!gestures.current.size) setRange(value);
+          }}
+        >
+          <svg viewBox="0 0 14 14" aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <rect key={i} x="1" y={1 + 4.5 * i} width="12" height="3" rx="1.5"
+                opacity={value === 'All' || (value === 'High' ? i === 0 : i === 2) ? 1 : .3} />
+            ))}
+          </svg>
+          {value}
+        </button>
+      ))}
+    </div>
+  );
   const tpl = gridTemplate(cols, beatsPerBar);
   const Row = lane.Row;
   return (
-    <div className="surface surface-grid" data-monster={track.monster} data-view="grid" data-lane={lane.kind}>
-      <SurfaceSide track={track} face="grid" extra={addButton} />
+    <div className="surface surface-grid" data-monster={track.monster} data-view="grid" data-lane={lane.kind} data-roll={piano || undefined}>
+      <SurfaceSide track={track} face="grid" extra={rangeControl || addButton} />
       <div
         ref={rootRef}
         className="step-grid"
         data-lane={lane.kind}
+        data-layout={piano ? 'piano' : undefined}
         data-names={showNames}
         data-rows={rows.length}
         data-empty={empty}
@@ -896,12 +969,13 @@ function LaneGrid({ track, lane }: { track: Track; lane: GridLane }) {
         onKeyDown={onKeyDown}
         onFocus={onFocus}
       >
-        <BeatRuler cols={cols} beatsPerBar={beatsPerBar} numbers={caps.showNames} monster={track.monster} />
-        <div className="grid-rows" role="grid" aria-label={`${info.name}'s ${beads ? 'tune' : 'beat'} grid`} aria-rowcount={rows.length} aria-colcount={cols + 1}>
+        <BeatRuler cols={cols} beatsPerBar={beatsPerBar} numbers={piano || caps.showNames} monster={track.monster} />
+        <div className="grid-rows" role="grid" aria-label={`${info.name}'s ${piano ? 'piano roll' : beads ? 'tune grid' : 'beat grid'}`} aria-rowcount={rows.length} aria-colcount={cols + 1}>
           {rows.map((step, r) => (
             <Row
               key={step}
               r={r}
+              piano={piano}
               step={step}
               cells={grid.cells[r]}
               sig={rowSignature(grid.cells[r])}

@@ -1,5 +1,6 @@
 import { memo, type CSSProperties } from 'react';
 import { BEAD_KEYS, cellOf, melodicRows, type CellState, type CellView, type GridProjection } from '../../magic/steps';
+import { PIANO_CENTRES, PIANO_ROW } from '../../magic/piano';
 import { MONSTERS, type KeyGlyph as Glyph } from '../../model/monsters';
 import type { NoteEvent } from '../../model/types';
 import { colTrack } from './BeatRuler';
@@ -22,6 +23,8 @@ const SAYS: Record<CellState, string> = { off: 'off', one: 'on', double: 'on twi
 
 /** The key colour of a band (a band above the eight keys reuses the colours). */
 export const bandColor = (step: number) => `var(--key-${((step % BEAD_KEYS) + BEAD_KEYS) % BEAD_KEYS})`;
+
+const pianoColor = (step: number) => bandColor(Math.floor(PIANO_CENTRES[step === 12 ? 12 : step % 12]));
 
 function Spot({ r, step, c, cell, beatsPerBar, focused, invite, label, glyph, register }: { r: number; step: number; c: number; cell: CellView; beatsPerBar: number; focused: boolean; invite: boolean; label: string; glyph: Glyph; register: RegisterCell }) {
   const whole = cell.state === 'one';
@@ -63,16 +66,28 @@ function Spot({ r, step, c, cell, beatsPerBar, focused, invite, label, glyph, re
 }
 
 export const BeadBand = memo(
-  function BeadBand({ r, step, cells, beatsPerBar, focusCol, invite, register, monster, name, nameStyle, label }: LaneRowProps) {
+  function BeadBand({ r, step, piano, cells, beatsPerBar, focusCol, invite, register, monster, name, nameStyle, label }: LaneRowProps) {
     const glyph = MONSTERS[monster].glyph;
+    const raised = piano && Number.isInteger(PIANO_CENTRES[step % 12]);
+    const color = piano ? pianoColor(step) : bandColor(step);
     return (
-      <div role="row" className="bead-band" data-grid-row data-row={r} data-step={step} style={{ ['--k' as string]: bandColor(step) } as CSSProperties}>
+      <div role="row" className="bead-band" data-grid-row data-row={r} data-step={step} data-piano={piano ? step : undefined}
+        data-raised={piano ? raised : undefined} data-extended={piano && step > 12 || undefined} style={{ ['--k' as string]: color } as CSSProperties}>
         <span className="band-tint" aria-hidden />
         {/* The key turned sideways: a touch (or Enter) plays it; nothing is written. */}
         <div ref={(el) => register(step, -1, el)} role="gridcell" className="bead-head" data-grid-head data-row={r} data-step={step} data-col={-1} aria-label={`Play ${label}`} tabIndex={focusCol === -1 ? 0 : -1}>
           <span className="row-key" data-names={!!name}>
-            <KeyGlyph glyph={glyph} index={0} count={1} />
-            {name && <KeyName name={name} style={nameStyle} className="bead-name" />}
+            {piano && name ? (
+              <span className="roll-name">
+                {nameStyle === 'solfege' ? name.solfege : name.text}
+                {(step === 0 || step >= 12) && <small>{Math.floor((MONSTERS[monster].baseMidi + step) / 12) - 1}</small>}
+              </span>
+            ) : (
+              <>
+                <KeyGlyph glyph={glyph} index={0} count={1} />
+                {name && <KeyName name={name} style={nameStyle} className="bead-name" />}
+              </>
+            )}
           </span>
         </div>
         {cells.map((cell, c) => (
@@ -82,6 +97,7 @@ export const BeadBand = memo(
     );
   },
   (a, b) =>
+    a.piano === b.piano &&
     a.sig === b.sig &&
     a.r === b.r &&
     a.step === b.step &&
@@ -121,7 +137,7 @@ function bandY(at: GridGeometry, step: number): number | null {
   return row ? (row.t + row.b) / 2 : null;
 }
 
-function paintBeadInk(svg: SVGSVGElement, at: GridGeometry, grid: GridProjection, notes: readonly NoteEvent[], lengthBeats: number, sustain: boolean) {
+function paintBeadInk(svg: SVGSVGElement, at: GridGeometry, grid: GridProjection, notes: readonly NoteEvent[], lengthBeats: number, sustain: boolean, piano = false) {
   const w = at.box.width;
   const h = at.box.height;
   svg.setAttribute('viewBox', `0 0 ${w.toFixed(1)} ${h.toFixed(1)}`);
@@ -154,7 +170,7 @@ function paintBeadInk(svg: SVGSVGElement, at: GridGeometry, grid: GridProjection
       const end = start + Math.min(n.dur, L);
       const seg = (a: number, b: number) => {
         paths.push(`M${(a - ox).toFixed(1)} ${(y - oy).toFixed(1)}H${(b - ox).toFixed(1)}`);
-        colours.push(bandColor(n.step));
+        colours.push(piano ? pianoColor(n.step) : bandColor(n.step));
       };
       // A tail never reaches past the loop's last beat: one that rings round the end goes on from beat 1.
       const cap = (x: number) => Math.min(x, lastR - tail / 2);
@@ -202,4 +218,15 @@ export const BEAD_LANE: GridLane = {
   sustain: (monster) => MONSTERS[monster].sustain,
   Row: BeadBand,
   ink: paintBeadInk,
+};
+
+
+// A full octave from C to C, plus any higher pad pitches in the original loop.
+const octave = melodicRows([], PIANO_ROW.length);
+export const PIANO_LANE: GridLane = {
+  ...BEAD_LANE,
+  base: () => octave,
+  ink: (...args) => paintBeadInk(...args, true),
+  rows: (notes, _lengthBeats, _caps, kept) =>
+    [...new Set([...melodicRows(notes, PIANO_ROW.length), ...kept])].sort((a, b) => b - a),
 };

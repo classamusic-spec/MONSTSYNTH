@@ -13,6 +13,7 @@ import {
   songLengthBeats,
   songNotes,
   TEACH_SONGS,
+  type LessonTopic,
   type SongPicture,
   type TeachSong,
 } from '../../magic/lessons';
@@ -29,6 +30,12 @@ import { Icon } from '../icons/Icon';
 import { KeyGlyph, KeyName, NoteText } from '../lab/glyphs';
 import { MonsterArt } from '../monsters/MonsterArt';
 import { reactToNote } from '../monsters/react';
+import clock from '../../assets/lessons/clock.webp';
+import bay from '../../assets/lessons/bay.webp';
+import honey from '../../assets/lessons/honey.webp';
+import kite from '../../assets/lessons/kite.webp';
+import robot from '../../assets/lessons/robot.webp';
+import treasure from '../../assets/lessons/treasure.webp';
 import ladder from '../../assets/lessons/ladder.webp';
 import cave from '../../assets/lessons/cave.webp';
 import rocket from '../../assets/lessons/rocket.webp';
@@ -55,7 +62,10 @@ import { teacherGiggle, wordHop } from './touchAnswers';
 // giggle and sing the note you need next, a hint by ear; tapping a word makes
 // it hop and sing its own note. Neither ever counts as a try.
 
-const HUES: Record<SongPicture, number> = { buns: 28, lamb: 195, star: 245, boat: 205, farm: 125, bridge: 170, joy: 320, bells: 350, ladder: 240, cave: 184, rocket: 320 };
+const HUES: Record<SongPicture, number> = {
+  buns: 28, lamb: 195, star: 245, boat: 205, farm: 125, bridge: 170, joy: 320, bells: 350,
+  ladder: 240, cave: 184, rocket: 320, clock: 30, bay: 185, honey: 38, kite: 150, robot: 285, treasure: 168,
+};
 const KEYBOARD = ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k'];
 const CHEER_MS = 1300;
 /** A tapped teacher sings at most this often; a tapped word a little more often (a run along the words). */
@@ -66,26 +76,64 @@ const PALM_MS = 80;
 /** No hint this close to the teacher starting the next phrase (its first note would stutter). */
 const HANDOFF_MS = 450;
 
+const TOPICS = ['All', 'Basics', 'Rhythm', 'Melody'] as const satisfies readonly ('All' | LessonTopic)[];
+type Topic = (typeof TOPICS)[number];
+
 export function LearnScreen() {
   const [songId, setSongId] = useState<string | null>(null);
   const [earGame, setEarGame] = useState(false);
+  const [topic, setTopic] = useState<Topic>('All');
+  const position = useRef({ top: 0, focus: '' });
   const song = songId ? findSong(songId) : undefined;
   useEffect(() => () => studio.lessonStop(), []);
   if (earGame) return <EarGame onExit={() => setEarGame(false)} />;
-  return song ? <Lesson key={song.id} song={song} onExit={() => setSongId(null)} /> : <SongPicker onPick={setSongId} onEarGame={() => setEarGame(true)} />;
+  if (song) return <Lesson key={song.id} song={song} onExit={() => setSongId(null)} />;
+  return <SongPicker topic={topic} onTopic={setTopic} position={position.current} onPick={setSongId} onEarGame={() => setEarGame(true)} />;
 }
 
 // ── Picking a song ───────────────────────────────────────────────────────────
 
-const COVERS: Record<SongPicture, string> = { buns, lamb, star, boat, farm, bridge, joy, bells, ladder, cave, rocket };
+const COVERS: Record<SongPicture, string> = {
+  buns, lamb, star, boat, farm, bridge, joy, bells, ladder, cave, rocket, clock, bay, honey, kite, robot, treasure,
+};
 
-function SongPicker({ onPick, onEarGame }: { onPick: (id: string) => void; onEarGame: () => void }) {
+interface PickerProps {
+  topic: Topic;
+  onTopic: (topic: Topic) => void;
+  position: { top: number; focus: string };
+  onPick: (id: string) => void;
+  onEarGame: () => void;
+}
+
+function SongPicker({ topic, onTopic, position, onPick, onEarGame }: PickerProps) {
+  const shelf = useRef<HTMLDivElement>(null);
+  const earButton = useRef<HTMLButtonElement>(null);
   const stars = useApp((s) => s.settings.lessonStars);
   const total = TEACH_SONGS.reduce((n, song) => n + (stars[song.id] ?? 0), stars['first-beat'] ?? 0);
   const available = (TEACH_SONGS.length + 1) * 3;
+  const songs = TEACH_SONGS.filter((s) => topic === 'All' || s.topic === topic);
+  const firstBeat = topic === 'All' || topic === 'Basics';
+
+  // Keep the child's place when returning from a tune, even near the end of
+  // the phone shelf. No browsing history is saved with the project.
+  useLayoutEffect(() => {
+    const list = shelf.current;
+    if (!list) return;
+    list.scrollTop = position.top;
+    if (!position.focus) return;
+    const button = position.focus === 'ear' ? earButton.current : list.querySelector<HTMLButtonElement>(`[data-song="${position.focus}"]`);
+    button?.focus({ preventScroll: true });
+    button?.scrollIntoView({ block: 'nearest' });
+  }, [position, topic]);
+
+  const remember = (focus: string) => {
+    position.focus = focus;
+    position.top = shelf.current?.scrollTop ?? 0;
+  };
   const card = (song?: TeachSong) => {
     const id = song?.id ?? 'first-beat';
     const title = song?.title ?? 'My first beat';
+    const skill = song?.skill ?? 'Drum loop';
     const earned = stars[id] ?? 0;
     const teacher = MONSTERS[song?.teacher ?? 'boom'].name;
     return (
@@ -94,9 +142,13 @@ function SongPicker({ onPick, onEarGame }: { onPick: (id: string) => void; onEar
         className={song ? 'lesson-card' : 'lesson-card lesson-first-beat'}
         data-song={id}
         data-complete={earned === 3}
-        aria-label={`${title} with ${teacher}. ${earned ? `${earned} of 3 stars.` : 'New!'}`}
+        aria-label={`${title} ${skill}. Level ${song?.level ?? 1} with ${teacher}. ${earned ? `${earned} of 3 stars.` : 'New!'}`}
         style={{ '--hue': song ? HUES[song.picture] : 278 } as CSSProperties}
-        onClick={() => song ? onPick(song.id) : void startFirstBeat()}
+        onClick={() => {
+          if (!song) return void startFirstBeat();
+          remember(id);
+          onPick(id);
+        }}
       >
         <span className={song ? 'lesson-cover' : 'lesson-cover first-beat-art'} aria-hidden>
           <img className="song-art" src={song ? COVERS[song.picture] : drums} width="780" height="520" alt="" draggable={false} />
@@ -104,7 +156,7 @@ function SongPicker({ onPick, onEarGame }: { onPick: (id: string) => void; onEar
         <span className="lesson-card-title">{title}{' '}</span>
         <span className="lesson-level" aria-hidden>
           {Array.from({ length: song?.level ?? 1 }, (_, i) => <Icon key={i} name="note" />)}
-          with {teacher}
+          {skill}
         </span>
         <span className="lesson-card-foot">
           <Stars count={earned} />
@@ -117,17 +169,30 @@ function SongPicker({ onPick, onEarGame }: { onPick: (id: string) => void; onEar
     <section className="learn" aria-label="Learn a song">
       <header className="learn-head">
         <h1 className="learn-title"><Icon name="note" /> Learn a song</h1>
-        <button className="ear-launch" onClick={onEarGame} aria-label="Ear game. Higher or lower?">
+        <button ref={earButton} className="ear-launch" onClick={() => { remember('ear'); onEarGame(); }} aria-label="Ear game. Higher or lower?">
           <Icon name="ear" /> Ear game
         </button>
         <div className="learn-score" role="img" aria-label={`${total} of ${available} stars earned`}>
           <Icon name="star" /> {total} / {available}
         </div>
+        <div className="lesson-filters" role="group" aria-label="Choose a skill">
+          {TOPICS.map((name) => (
+            <button key={name} aria-pressed={topic === name} onClick={() => {
+              if (topic === name) return;
+              position.top = 0;
+              position.focus = '';
+              onTopic(name);
+            }}>
+              {name}
+            </button>
+          ))}
+        </div>
       </header>
-      <div className="lesson-shelf" role="group" aria-label="Songs to learn">
-        {card()}
-        {TEACH_SONGS.map(card)}
+      <div ref={shelf} className="lesson-shelf" data-topic={topic} role="group" aria-label="Songs to learn">
+        {firstBeat && card()}
+        {songs.map(card)}
       </div>
+      <span className="sr-only" role="status">{songs.length + Number(firstBeat)} lessons</span>
     </section>
   );
 }
@@ -197,6 +262,7 @@ function Lesson({ song, onExit }: { song: TeachSong; onExit: () => void }) {
   const phraseRef = useRef(phrase);
   phraseRef.current = phrase;
   const keyEls = useRef<(HTMLButtonElement | null)[]>([]);
+  const beatEls = useRef<(HTMLElement | null)[]>([]);
   const wordEls = useRef<(HTMLSpanElement | null)[]>([]);
   const teacherRef = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -237,7 +303,8 @@ function Lesson({ song, onExit }: { song: TeachSong; onExit: () => void }) {
       const ok = studio.lessonPlay(events, {
         tempo: slowly ? Math.round(song.tempo * 0.65) : song.tempo,
         key: song.key,
-        lengthBeats: end + 0.35,
+        // Finish the block, including a final rest (as in Bubble Bay).
+        lengthBeats: Math.max(PHRASE_BEATS, end + 0.35),
         onEnd: () => setPhase((ph) => (ph === 'listen' ? 'play' : ph)),
       });
       if (!ok) setPhase('play');
@@ -270,6 +337,8 @@ function Lesson({ song, onExit }: { song: TeachSong; onExit: () => void }) {
       requestAnimationFrame(() => {
         // An eager press may have stopped the teacher since: no word stays lit into "Your turn".
         if (phaseRef.current !== 'listen' && phaseRef.current !== 'band') return;
+        const beat = beatEls.current[i];
+        if (beat) glow(beat, v.dur * 1000);
         wordEls.current.forEach((w, j) => {
           if (w) w.dataset.now = String(j === i);
         });
@@ -506,33 +575,36 @@ function Lesson({ song, onExit }: { song: TeachSong; onExit: () => void }) {
           <LiveBand />
         </button>
         <div className="lesson-bubble">
-          <span className="lesson-cue" data-phase={phase}>
-            {phase === 'listen' && (
-              <>
-                <Icon name={slowDemo ? 'turtle' : 'speaker'} /> {slowDemo ? 'Slowly…' : 'Listen…'}
-              </>
-            )}
-            {phase === 'play' && (
-              <>
-                <Icon name="hand" /> Your turn!
-              </>
-            )}
-            {phase === 'cheer' && (
-              <>
-                <Icon name="star" /> {phrase === lastPhrase ? 'You did it!' : 'Yay!'}
-              </>
-            )}
-            {phase === 'band' && (
-              <>
-                <Icon name="note" /> {teacher.name} and the band
-              </>
-            )}
-            {phase === 'done' && (
-              <>
-                <Icon name="star" /> Well played!
-              </>
-            )}
-          </span>
+          <div className="lesson-prompt">
+            <span className="lesson-cue" data-phase={phase}>
+              {phase === 'listen' && (
+                <>
+                  <Icon name={slowDemo ? 'turtle' : 'speaker'} /> {slowDemo ? 'Slowly…' : 'Listen…'}
+                </>
+              )}
+              {phase === 'play' && (
+                <>
+                  <Icon name="hand" /> Your turn!
+                </>
+              )}
+              {phase === 'cheer' && (
+                <>
+                  <Icon name="star" /> {phrase === lastPhrase ? 'You did it!' : 'Yay!'}
+                </>
+              )}
+              {phase === 'band' && (
+                <>
+                  <Icon name="note" /> {teacher.name} and the band
+                </>
+              )}
+              {phase === 'done' && (
+                <>
+                  <Icon name="star" /> Well played!
+                </>
+              )}
+            </span>
+            {phase !== 'done' && phase !== 'band' && <span className="lesson-tip">{song.tip}</span>}
+          </div>
           {phase !== 'done' && (
             <p className="lesson-words" aria-live="polite">
               {words.map((w, i) => (
@@ -554,6 +626,18 @@ function Lesson({ song, onExit }: { song: TeachSong; onExit: () => void }) {
                 </span>
               ))}
             </p>
+          )}
+          {phase !== 'done' && (
+            <div className="lesson-rhythm" aria-hidden>
+              {notes.map(([beat, step, dur], i) => (
+                <i
+                  key={`${phrase}-beat-${i}`}
+                  ref={(el) => { beatEls.current[i] = el; }}
+                  data-next={phase === 'play' && i === index}
+                  style={{ left: (beat / PHRASE_BEATS * 100) + '%', width: (dur / PHRASE_BEATS * 100) + '%', '--k': `var(--key-${step})` } as CSSProperties}
+                />
+              ))}
+            </div>
           )}
         </div>
         {phase === 'cheer' && (

@@ -93,7 +93,7 @@ export function LabScreen() {
         if (!e.repeat && canGrid(track, s.project.loopBeats)) setLabView(labFace(s) === 'grid' ? 'keys' : 'grid');
         return;
       }
-      const chromatic = piano && track.monster !== 'boom' && labFace(s) === 'keys';
+      const chromatic = track.monster !== 'boom' && (piano || !!stageRef.current?.parentElement?.querySelector('.step-grid[data-layout="piano"]'));
       const idx = (chromatic ? PIANO_ROW : KEY_ROW).indexOf(key);
       // Only the keys on screen play (Little mode shows six drums: J and K rest).
       if (idx >= 0 && idx < (chromatic ? PIANO_ROW.length : surfaceSize(track.monster, s.settings.ageMode))) {
@@ -169,7 +169,7 @@ export function LabScreen() {
           <span>{full ? 'Friends' : 'Add'}</span>
         </button>
       </div>
-      {face === 'grid' ? <StepGrid key={selected.id} track={selected} /> : <PlaySurface track={selected} piano={piano && selected.monster !== 'boom'} toggleLayout={toggleLayout} />}
+      {face === 'grid' ? <StepGrid key={selected.id} track={selected} piano={piano && selected.monster !== 'boom'} /> : <PlaySurface track={selected} piano={piano && selected.monster !== 'boom'} toggleLayout={toggleLayout} />}
     </section>
   );
 }

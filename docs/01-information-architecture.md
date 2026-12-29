@@ -19,7 +19,7 @@ MONSTER SYNTH
 │
 ├── Child space  ─────────────────────────────────────────────────────────────
 │   ├── 🏠 My Songs          shelf of song pictures · New song · Start a band · Learn a song
-│   │                         · My first beat (guided) · six demo songs to listen to and open
+│   │                         · My first beat (guided) · nine demo songs to listen to and open
 │   ├── 👾 Monster Lab       ← app opens here
 │   │     ├── Stage          every monster on the song, touch = sound + select
 │   │     │     └── + Add Monster → Monster friends tray (invite / send home)
@@ -32,7 +32,7 @@ MONSTER SYNTH
 │   ├── 🧱 Monster Blocks    the song: one row per monster, one column per loop
 │   │     └── ✨ Magic       "make it a song" auto-arrangement
 │   ├── 🖌 Sound Painting     draw music: colour = monster, height = pitch, left→right = time
-│   ├── 🎵 Learn              a monster teaches 8 classic songs, one phrase at a time:
+│   ├── 🎵 Learn              17 songs in short phrases · skill filters · Ear game
 │   │                         listen → your turn (the next key glows) → stars → with the band
 │   │                         → "Keep my song" turns it into a Monster Blocks song
 │   │                         (tap the teacher: it sings the next note; tap a word: it sings)
@@ -46,6 +46,7 @@ MONSTER SYNTH
           ├── Microphone (Mimic)  permission switch + plain-language explanation
           ├── Comfort & access    motion · high contrast · picture hints
           ├── Play time           optional limit (15–60 min): the monsters fall asleep when it's up
+          ├── Song backups        save and restore editable music with optional Mimic audio
           ├── Songs               rename · copy · save audio (.wav) · delete
           └── Privacy & storage   what is stored where · storage use · delete all
 ```

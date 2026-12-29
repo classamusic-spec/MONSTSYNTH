@@ -1,14 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { DEMO_SONGS, demoProject } from '../src/magic/demos';
+import { DEMO_SONGS, demoLoopNotes, demoProject, findDemo } from '../src/magic/demos';
 import { songHasSound } from '../src/magic/sequence';
 import { MONSTERS } from '../src/model/monsters';
 import { migrateProject } from '../src/model/schema';
 
 describe('demo songs', () => {
-  it('has six songs with unique ids and titles', () => {
-    expect(DEMO_SONGS).toHaveLength(6);
-    expect(new Set(DEMO_SONGS.map((s) => s.id)).size).toBe(6);
-    expect(new Set(DEMO_SONGS.map((s) => s.title)).size).toBe(6);
+  it('has nine songs with unique ids and titles', () => {
+    expect(DEMO_SONGS).toHaveLength(9);
+    expect(new Set(DEMO_SONGS.map((s) => s.id)).size).toBe(DEMO_SONGS.length);
+    expect(new Set(DEMO_SONGS.map((s) => s.title)).size).toBe(DEMO_SONGS.length);
+  });
+
+  it('lets Spark and Mimic trade alternating two-beat turns', () => {
+    const song = findDemo('demo-mango-tango')!;
+    for (const [first, second] of [['spark', 'mimic'], ['mimic', 'spark']] as const) {
+      const col = first === 'spark' ? 0 : 2;
+      for (const kind of [first, second]) {
+        const loop = song.band[kind]!.loops[song.blocks[kind]![col]!];
+        const turns = new Set(demoLoopNotes(loop).map((n) => Math.floor(n.beat / 2)));
+        expect([...turns]).toEqual(kind === first ? [0, 2] : [1, 3]);
+      }
+    }
+  });
+
+  it('matches the kick and bass on each 3 + 3 + 2 accent', () => {
+    const { band } = findDemo('demo-pixel-rally')!;
+    const kicks = demoLoopNotes(band.boom!.loops.drive).filter((n) => n.step === 0).map((n) => n.beat);
+    expect(kicks).toEqual([0, 1.5, 3, 4, 5.5, 7]);
+    expect(demoLoopNotes(band.grumble!.loops.wheels).map((n) => n.beat)).toEqual(kicks);
+  });
+
+  it('keeps one late triplet in every two beats of the lantern pattern', () => {
+    const notes = demoLoopNotes(findDemo('demo-firefly-ferry')!.band.spark!.loops.lanterns);
+    const late = notes.filter((n) => !Number.isInteger(n.beat)).map((n) => n.beat);
+    expect(late).toEqual([0, 2, 4, 6].map((b) => b + 2 / 3));
   });
 
   // Children decide in seconds: every song must sound like itself from block 1.
@@ -43,6 +68,18 @@ describe('demo songs', () => {
   for (const song of DEMO_SONGS) {
     describe(song.title, () => {
       const p = demoProject(song, 3);
+
+      it('resolves all eight blocks to real non-empty loops or intentional rests', () => {
+        for (const track of p.tracks) {
+          const plan = song.blocks[track.monster]!;
+          expect(plan).toHaveLength(8);
+          plan.forEach((name, col) => {
+            const id = p.arrangement.rows[track.id][col];
+            if (name === null) return expect(id).toBeNull();
+            expect(track.clips.find((clip) => clip.id === id)?.notes.length, name).toBeGreaterThan(0);
+          });
+        }
+      });
 
       it('uses real sounds, at most four monsters, and a sane tempo', () => {
         expect(p.tracks.length).toBeLessThanOrEqual(4);

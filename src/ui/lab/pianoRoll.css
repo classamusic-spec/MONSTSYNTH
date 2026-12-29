@@ -1,0 +1,251 @@
+/* The piano turns sideways in the editor. Bright naturals, shorter
+   raised keys and a coloured lamp on every key mirror the live keyboard. */
+.lab .surface[data-roll-entry] .surface-flip {
+  background: linear-gradient(#433e7a, #25204d);
+  border-color: #9087dc;
+}
+.roll-icon { width: 78%; height: auto; max-width: 38px; }
+.app .lab[data-view='grid']:has(.surface[data-roll]) {
+  grid-template-rows: minmax(0, .68fr) minmax(0, 1fr);
+}
+.app .surface[data-roll] .step-grid {
+  --ruler: clamp(21px, 3.7vmin, 33px);
+  --head: clamp(55px, 9vmin, 92px);
+  --cg: clamp(2px, .42vmin, 5px);
+  --rg: 3px;
+  --bar-gap: clamp(4px, .8vmin, 10px);
+}
+.surface[data-roll] .bead-head {
+  padding: 0;
+  cursor: pointer;
+  outline-offset: -2px;
+}
+.surface[data-roll] .row-key {
+  position: relative;
+  border-radius: 3px 7px 7px 3px;
+  background: linear-gradient(color-mix(in srgb, var(--k) 46%, white),
+    color-mix(in srgb, var(--k) 74%, white) 71%, var(--k));
+  color: #140e3c;
+  box-shadow: inset 0 -2px var(--lip), inset 0 1px #fff, inset -2px 0 3px #31163b35, 0 1px 2px #0007;
+  margin-block: .5px;
+}
+.surface[data-roll] .row-key::after {
+  content: '';
+  position: absolute;
+  right: 6%;
+  height: 52%;
+  width: 7%;
+  border-radius: 20px;
+  background: var(--k);
+  box-shadow: inset 0 1px 1px #fff8, 0 1px 1px #330f5359;
+}
+.surface[data-roll] [data-raised='true'] .row-key {
+  margin-right: 16%;
+  background: linear-gradient(color-mix(in srgb, var(--k) 44%, #412578),
+    color-mix(in srgb, var(--k) 18%, #201347) 66%, #231343);
+  box-shadow: inset 0 -2px #070725, inset 0 2px #ffffff23, inset -2px 0 #191531, 1px 1px 3px #0008;
+  color: #fff;
+}
+.surface[data-roll] .roll-name {
+  font-size: clamp(10px, min(54cqh, 36cqw), 18px);
+  font-weight: 640;
+  line-height: 1;
+  letter-spacing: .015em;
+  padding-right: 8%;
+}
+.roll-name small {
+  font-size: .72em;
+  margin-left: 1px;
+}
+.surface[data-roll] [data-extended] .row-key {
+  border-left: 3px solid #56fdec;
+}
+.surface[data-roll] .bead-head:is([data-glow='true'], :active) .row-key {
+  background: color-mix(in srgb, var(--k), white 30%);
+  box-shadow: inset 0 0 0 2px #fff, 0 0 9px var(--k);
+  color: #181432;
+}
+.surface[data-roll] .band-tint { background: #242044; box-shadow: none; }
+.surface[data-roll] [data-raised='true'] .band-tint { background: #0f102d; }
+.surface[data-roll] .bead-spot {
+  border-radius: 5px;
+  cursor: pointer;
+  box-shadow: inset 0 1px #ffffff12, inset 0 -1px #08052899;
+}
+.surface[data-roll] .spot-dot {
+  width: clamp(4px, 16cqh, 7px);
+  box-shadow: none;
+  background: color-mix(in srgb, var(--k) 40%, #393258);
+}
+.surface[data-roll] [data-strong='true'] .spot-dot {
+  width: clamp(4px, 20cqh, 9px);
+}
+.surface[data-roll] .bead-spot[aria-selected='true'] {
+  --tint: 14%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 70%, #212059);
+}
+.surface[data-roll] .bead-spot:is([data-down='true'], [data-glow='true']) {
+  --tint: 66%;
+  box-shadow: inset 0 0 0 1.5px #fff, 0 0 8px var(--k);
+}
+.surface[data-roll] .bead {
+  width: 97%;
+  height: 92%;
+  place-items: center;
+  border-radius: clamp(4px, 23cqh, 12px);
+  background: var(--mould);
+  box-shadow: inset 0 1px 1px #fffd, inset 0 -2px var(--lip), 0 2px 3px #10092277;
+}
+.surface[data-roll] .bead > .glyph {
+  width: min(84cqh, 65cqw);
+  height: min(84cqh, 65cqw);
+  filter: drop-shadow(0 1px 1px #15113855);
+}
+.surface[data-roll] .bead::after { left: 8%; top: 17%; rotate: 0deg; }
+.surface[data-roll] .bead-contour { opacity: .38; stroke-width: 2px; }
+.surface[data-roll] .ruler-num { font-size: clamp(10px, 1.8vmin, 15px); }
+.surface[data-roll] .ruler-slot { gap: 4px; }
+@media (max-height: 559px) {
+  .lab .surface[data-roll-entry] .surface-flip .flip-label {
+    display: block;
+    font-size: 11px;
+  }
+  .lab .surface[data-roll-entry] .surface-flip { display: flex; flex-direction: column; gap: 1px; }
+  .lab .surface[data-roll-entry] .roll-icon { width: 26px; height: 19px; }
+  .app .lab[data-view='grid']:has(.surface[data-roll]) {
+    grid-template-rows: clamp(62px, 18dvh, 92px) minmax(0, 1fr);
+    gap: 3px;
+  }
+  .app .lab:has(.surface[data-roll]) .pod { padding-top: 0; }
+  .app .lab:has(.surface[data-roll]) .pod-name { display: none; }
+  .app .surface[data-roll] .step-grid { --ruler: 18px; --head: 46px; }
+  .app .lab .surface[data-roll] { padding-block: 3px 4px; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  /* The portrait dock's Beats button opens Boom. A separate Roll button
+     stays beside this instrument, directly below the layout switch. */
+  .app .lab .surface[data-roll-entry] {
+    display: grid;
+    grid-template-columns: 41px minmax(0,1fr);
+    grid-template-rows: repeat(2, minmax(0,1fr));
+    gap: 6px;
+  }
+  .lab .surface[data-roll-entry] .keys { grid-column: 2; grid-row: 1 / -1; }
+  .lab .surface[data-roll-entry] .layout-switch,
+  .app .lab .surface[data-roll-entry] .surface-side .surface-flip {
+    grid-column: 1;
+    margin: 0;
+    padding: 2px;
+    min-height: 0;
+    height: 100%;
+    max-height: 74px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+  }
+  .lab .surface[data-roll-entry] .layout-switch { grid-row: 1; align-self: end; }
+  .app .lab .surface[data-roll-entry] .surface-side .surface-flip { grid-row: 2; align-self: start; }
+  .lab .surface[data-roll-entry] .surface-flip .flip-label { display: block; position: static; translate: none; font-size: 11px; }
+  .app .lab[data-view='grid']:has(.surface[data-roll]) { grid-template-rows: minmax(0, 1fr) 54%; }
+  .app .lab[data-view='grid']:has(.surface[data-roll]) .stage { display: flex; }
+  .app .lab[data-view='grid']:has(.surface[data-roll]) .pod-name { display: none; }
+  .app .lab .surface[data-roll] .step-grid { --cg: 1px; --head: clamp(37px, 11vw, 52px); --bar-gap: 2px; }
+  .surface[data-roll] .ruler-slot:not([data-bar='true']) .ruler-dot { display: none; }
+}
+
+/* Optional magnification leaves playback and every off-screen note intact. */
+.roll-range {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 16px;
+  background: #0d0b29;
+  box-shadow: inset 0 2px 4px #0005, 0 1px #8c8ece88;
+}
+.roll-range button {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: clamp(32px, 5vmin, 44px);
+  font-size: clamp(11px, 1.66vmin, 15px);
+  font-weight: 610;
+  background: linear-gradient(#48467b, #27244f);
+  color: #ececff;
+  border-radius: 12px;
+  box-shadow: inset 0 2px #ffffff21, 0 1px 2px #080821;
+}
+.roll-range button[aria-pressed='true'] {
+  background: linear-gradient(#abfff6, #54decf);
+  box-shadow: inset 0 1px #fff, inset 0 -3px #309eae, 0 0 9px #55fff466;
+  color: #101b48;
+}
+.roll-range svg { width: 12px; fill: currentColor; flex: none; }
+@media (max-height: 559px) {
+  .app .surface[data-roll] .surface-side {
+    --tool: 35px;
+    gap: 3px;
+    grid-template-rows: auto;
+    grid-auto-rows: auto;
+  }
+  .app .surface[data-roll] .roll-range { padding: 2px; gap: 2px; }
+  .app .surface[data-roll] .roll-range button { min-height: 29px; padding-inline: 0; }
+  .roll-range svg { display: none; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  .app .lab[data-view='grid']:has(.surface[data-roll]) { grid-template-rows: minmax(0, 1fr) 60%; }
+  .app .lab .surface[data-roll] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(65px, .9fr) minmax(0, 3fr);
+    gap: 5px;
+    padding-bottom: 24px;
+  }
+  .app .lab .surface[data-roll] .surface-side > .surface-flip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    border-radius: 14px;
+    margin: 0;
+  }
+  .app .surface[data-roll] .surface-flip .flip-label {
+    display: block;
+    font-size: 13px;
+    position: static;
+    translate: none;
+  }
+  .app .surface[data-roll] .surface-flip .icon { width: 19px; height: 19px; }
+  .app .surface[data-roll] .step-grid { grid-column: 1 / -1; }
+  .app .surface[data-roll] .roll-range { display: flex; flex-direction: row; grid-column: 2; padding: 2px; }
+  .app .surface[data-roll] .roll-range button { min-height: 32px; font-size: 13px; gap: 5px; }
+}
+@media (max-height: 680px) and (orientation: landscape) {
+  .app .surface[data-roll] .roll-range svg { display: none; }
+}
+
+@media (orientation: landscape) and (max-height: 559px) {
+  /* The short stage cannot stack Jam and Add as it does on the drum grid. */
+  .app .lab:has(.surface[data-roll]) .stage { padding-right: 49px; }
+  .app .lab:has(.surface[data-roll]) .stage .add-seat { align-self: center; margin-bottom: 0; }
+  .app .lab:has(.surface[data-roll]) .stage .jam-button { top: calc(50% - 21px); }
+  .app .lab:has(.surface[data-roll]) .stage-moon { right: 93px; width: 40px; }
+}
+@media (orientation: landscape) and (max-height: 344px) {
+  .app[data-mode='little'] .surface[data-roll] .surface-side { --tool: 31px; }
+  .app .surface[data-roll] .roll-range button { min-height: 26px; }
+}

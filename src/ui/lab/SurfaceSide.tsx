@@ -37,7 +37,7 @@ function useBeatBlink(ref: RefObject<HTMLElement | null>, on: boolean) {
   }, [ref, on]);
 }
 
-export function SurfaceSide({ track, face, extra }: { track: Track; face: LabView; extra?: ReactNode }) {
+export function SurfaceSide({ track, face, extra, piano = false }: { track: Track; face: LabView; extra?: ReactNode; piano?: boolean }) {
   const mode = useApp((s) => s.settings.ageMode);
   const loopBeats = useApp((s) => s.project.loopBeats);
   const caps = MODE_CAPS[mode];
@@ -63,7 +63,9 @@ export function SurfaceSide({ track, face, extra }: { track: Track; face: LabVie
       className="tool-btn surface-flip"
       data-face={face}
       data-invite={invite}
-      aria-label={face === 'grid' ? 'Keys' : 'Beats'}
+      aria-label={face === 'grid' ? 'Keys' : piano ? 'Open piano roll' : 'Beats'}
+      title={piano && face === 'keys' ? 'Edit each piano note · Shift G' : undefined}
+      aria-keyshortcuts="Shift+G"
       aria-pressed={face === 'grid'}
       onClick={(e) => {
         setLabView(face === 'grid' ? 'keys' : 'grid');
@@ -71,9 +73,15 @@ export function SurfaceSide({ track, face, extra }: { track: Track; face: LabVie
         if (e.detail === 0) requestAnimationFrame(() => document.querySelector<HTMLElement>('.surface-flip')?.focus());
       }}
     >
-      <Icon name={face === 'grid' ? 'keys' : 'grid'} />
+      {piano && face === 'keys' ? (
+        <svg className="roll-icon" width="32" height="24" viewBox="0 0 32 24" aria-hidden>
+          <rect x="1" y="16" width="12" height="6" rx="3" fill="#ff9983" />
+          <rect x="10" y="9" width="12" height="6" rx="3" fill="#ffe078" />
+          <rect x="19" y="2" width="12" height="6" rx="3" fill="#82ffdd" />
+        </svg>
+      ) : <Icon name={face === 'grid' ? 'keys' : 'grid'} />}
       <span className="flip-label" aria-hidden>
-        {face === 'grid' ? 'Keys' : 'Beats'}
+        {face === 'grid' ? 'Keys' : piano ? 'Roll' : 'Beats'}
       </span>
     </button>
   );

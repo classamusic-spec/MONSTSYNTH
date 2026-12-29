@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
+import pkg from './package.json' with { type: 'json' };
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -12,6 +13,7 @@ const demo = process.env.VITE_DEMO === '1';
 
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   resolve: demo ? { alias: { 'virtual:pwa-register': '/src/pwa-stub.ts' } } : undefined,
   plugins: [
     react(),
@@ -40,9 +42,12 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest,txt}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        // injectRegister is false, so registerType alone leaves updates
+        // waiting for every existing phone tab to close.
+        skipWaiting: true,
         clientsClaim: true,
       },
     }),

@@ -62,6 +62,9 @@ export function insertRecordedNote(clip: Clip, note: NoteEvent, opts: InsertOpti
 
   let notes = clip.notes.filter((n) => {
     if (slotOf(n) !== slot) return true;
+    // The piano overdubs one pitch at a time, including on earlier passes.
+    // Two adjacent semitones may have the same approximate scale step.
+    if (!opts.isDrum && (n.piano !== undefined || note.piano !== undefined)) return n.piano !== note.piano;
     if (opts.protectedIds.has(n.id)) {
       // Same pass, same slot, same key: it's a double tap / roll collapsing into one slot.
       return n.step !== note.step || n.piano !== note.piano;

@@ -4,7 +4,7 @@ import { createClip, createProject } from '../model/project';
 import type { FxLevels, MonsterKind, NoteEvent, Project, ScaleId } from '../model/types';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// MONSTER MAGIC · demo songs. Six finished songs for the shelf, each a
+// MONSTER MAGIC · demo songs. Nine finished songs for the shelf, each a
 // different style, speed and mood, so a child can press Play and hear what the
 // band can do, then open any monster and see (and change) its loop:
 //
@@ -14,6 +14,9 @@ import type { FxLevels, MonsterKind, NoteEvent, Project, ScaleId } from '../mode
 //   Grumble's Tummy Rumble   88  bluesy hip-hop: the bass copies the big drum
 //   Skeleton Tiptoe          96  spooky (not scary): heartbeat and ticking clock
 //   Cloud Castle             76  dreamy chill: Puff's big soft chords
+//   Mango Tango             112  a two-beat conversation with Mimic
+//   Pixel Rally             128  three, three, two against a steady backbeat
+//   Firefly Ferry            82  a triplet lilt under a train of little lights
 //
 // Every song is 8 blocks of 8 beats and four monsters (room left for a child to
 // invite the other two; nobody needs a recording). Each one starts with its own tune and
@@ -640,7 +643,231 @@ const CLOUD_CASTLE: DemoSong = {
   },
 };
 
-/** The shelf's demo songs: the beat first (it leads into the first-beat tutorial), the calmest last. */
+// ── 7 · Mango Tango ──────────────────────────────────────────────────────────
+// Spark asks a two-beat question. Mimic gets two beats to answer it, then
+// they trade roles. Mute either to take a turn on the keys. Mimic uses its
+// built-in singing voice. C major, two beats each: C, Am, F, G.
+const MANGO_TANGO: DemoSong = {
+  id: 'demo-mango-tango',
+  title: 'Mango Tango',
+  style: 'Call and response',
+  shows: 'Play a two-beat answer to Spark on Mimic’s keys',
+  tempo: 112,
+  scale: 'major',
+  key: 0,
+  hue: 41,
+  band: {
+    spark: {
+      preset: 'sun-marimba',
+      fx: { gloop: 0.4 },
+      loops: {
+        ask: [
+          [0, 2], [0.75, 4, 0.25, 0.68], [1, 7], [1.5, 4, 0.25, 0.72],
+          [4, 3], [4.75, 5, 0.25, 0.68], [5, 7], [5.5, 5, 0.25, 0.72],
+        ],
+        answer: [
+          [2, 5], [2.5, 4, 0.25, 0.64], [3, 2], [3.25, 0, 0.25, 0.65],
+          [6, 4], [6.5, 3, 0.25, 0.64], [7, 1], [7.5, 6, 0.25, 0.75],
+        ],
+        bow: [[0, 2], [0.75, 4, 0.25], [1, 7], [1.5, 4], [4, 5], [4.5, 3], [5, 0], [6.5, 6], [7, 7]],
+      },
+    },
+    mimic: {
+      preset: 'mimic-sprite',
+      fx: { gloop: 0.4 },
+      loops: {
+        answer: [
+          [2, 5, 0.42, 0.67], [2.75, 2, 0.22, 0.56], [3, 0, 0.65, 0.7],
+          [6, 4, 0.42, 0.68], [6.75, 6, 0.22, 0.56], [7, 1, 0.65, 0.72],
+        ],
+        ask: [
+          [0, 0, 0.7, 0.7], [0.75, 4, 0.2, 0.55], [1.5, 2, 0.36, 0.64],
+          [4, 3, 0.7, 0.7], [4.75, 0, 0.2, 0.55], [5.5, 5, 0.36, 0.64],
+        ],
+        bow: [[2, 5, 0.45, 0.67], [2.75, 2, 0.2, 0.56], [3, 0, 0.62, 0.68], [6, 1, 0.42, 0.67], [7, 0, 0.74, 0.74]],
+      },
+    },
+    grumble: {
+      preset: 'frog-pluck',
+      loops: {
+        heels: [
+          [0, 0, 0.7], [1.5, 4, 0.4, 0.75], [2, 5, 0.65], [3.5, 2, 0.4, 0.75],
+          [4, 3, 0.7], [5.5, 0, 0.4, 0.75], [6, 4, 0.65], [7.5, 1, 0.4, 0.75],
+        ],
+        bow: [[0, 0], [1.5, 4], [2, 5], [3.5, 2], [4, 3], [5.5, 0], [6, 4], [7, 0, 0.9]],
+      },
+    },
+    boom: {
+      preset: 'popcorn-kit',
+      loops: {
+        dance: {
+          kick:  'X... ..o. x... ..o. X... ..o. x... ..o.',
+          bongo: '...o x... ...o x.o. ...o x... ..o. x.x.',
+          hat:   '..x. ..x. ..x. ..x. ..x. ..x. ..x. ..x.',
+          clap:  '.... x... .... x... .... x... .... x...',
+        },
+        snaps: { clap: '.... ..x. .... x... .... ..x. .... x...' },
+        bow: {
+          kick:  'X... ..o. x... ..o. X... ..o. x... X...',
+          bongo: '...o x... ...o x.o. ...o x.x. ..x. ....',
+          clap:  '.... x... .... x... .... x... .... X...',
+          bell:  '.... .... .... .... .... .... .... x...',
+        },
+      },
+    },
+  },
+  blocks: {
+    spark:   ['ask', 'ask', 'answer', 'answer', 'ask', 'ask', 'answer', 'bow'],
+    mimic:   ['answer', 'answer', 'ask', 'ask', 'answer', 'answer', 'ask', 'bow'],
+    grumble: [null, 'heels', 'heels', 'heels', 'heels', null, 'heels', 'bow'],
+    boom:    ['snaps', 'dance', 'dance', 'snaps', 'dance', null, 'dance', 'bow'],
+  },
+};
+
+// ── 8 · Pixel Rally ──────────────────────────────────────────────────────────
+// Count the eight little hat hits in a bar. The kick and bass group them
+// 3 + 3 + 2, while the snare keeps a plain backbeat. D minor: Dm | B♭, C.
+// The sixth block strips away the backbeat to let children clap the pattern.
+const RALLY_KICK = 'X... ..x. .... x... X... ..x. .... x...';
+const PIXEL_RALLY: DemoSong = {
+  id: 'demo-pixel-rally',
+  title: 'Pixel Rally',
+  style: 'Arcade breaks',
+  shows: 'Clap three, three, two with Grumble and the big drum',
+  tempo: 128,
+  scale: 'minor',
+  key: 2,
+  hue: 335,
+  band: {
+    bloop: {
+      preset: 'pixel-pipe',
+      loops: {
+        race: [
+          [0, 7, 0.7], [1, 2, 0.24, 0.66], [1.5, 4, 0.7], [2.5, 0, 0.26, 0.65], [3, 2, 0.68],
+          [4, 5, 0.72], [5, 0, 0.23, 0.68], [5.5, 2, 0.36], [6, 3, 0.32, 0.74], [7, 6, 0.75],
+        ],
+        overtake: [
+          [0, 4, 0.33], [0.5, 2, 0.2, 0.65], [0.75, 4, 0.2, 0.69], [1.5, 7, 0.77], [3, 4, 0.65],
+          [4, 2, 0.43], [4.5, 0, 0.2, 0.68], [4.75, 2, 0.2, 0.72], [5.5, 5, 0.42], [6, 6, 0.75], [7, 3, 0.65],
+        ],
+        finish: [[0, 7, 0.7], [1.5, 4, 0.65], [3, 2, 0.7], [4, 5], [4.5, 2], [5.5, 0], [6, 1], [6.5, 3], [7, 7, 0.85]],
+      },
+    },
+    grumble: {
+      preset: 'chocolate-thunder',
+      loops: {
+        wheels: [
+          [0, 0, 1.15, 0.69], [1.5, 4, 0.87, 0.59], [3, 0, 0.7, 0.65],
+          [4, 5, 1.15, 0.69], [5.5, 2, 0.44, 0.59], [7, 6, 0.75, 0.65],
+        ],
+        finish: [
+          [0, 0, 0.5, 0.69], [1.5, 4, 0.5, 0.59], [3, 0, 0.5, 0.65], [4, 5, 0.5, 0.69],
+          [5.5, 2, 0.45, 0.59], [6, 6, 0.55, 0.65], [7, 0, 0.85, 0.77],
+        ],
+      },
+    },
+    boom: {
+      preset: 'thunder-kit',
+      loops: {
+        drive: {
+          kick: RALLY_KICK,
+          snare: '.... x... .... X... .... x... .... X...',
+          hat:   'x.o. x.o. x.o. x.o. x.o. x.o. x.o. x.o.',
+        },
+        count: { kick: RALLY_KICK, hat: 'o.o. o.o. o.o. o.o. o.o. o.o. o.o. o.o.' },
+        finish: {
+          kick:  'X... ..x. .... x... X... ..x. x... X...',
+          snare: '.... x... .... X... .... xo.o x.x. ....',
+          crash: '.... .... .... .... .... .... .... x...',
+        },
+      },
+    },
+    puff: {
+      preset: 'sea-organ',
+      fx: { motion: 'pulse' },
+      loops: {
+        boost: [[0.5, 0, 0.4, 0.55], [2.5, 0, 0.4, 0.57], [4.5, 5, 0.4, 0.56], [6.5, 6, 0.4, 0.55]],
+        finish: [[0.5, 0, 0.4, 0.55], [2.5, 0, 0.4, 0.57], [4.5, 5, 0.4, 0.56], [6, 6, 0.4, 0.55], [7, 0, 0.83, 0.6]],
+      },
+    },
+  },
+  blocks: {
+    bloop:   ['race', 'race', 'overtake', 'race', 'overtake', null, 'race', 'finish'],
+    grumble: [null, 'wheels', 'wheels', 'wheels', 'wheels', 'wheels', 'wheels', 'finish'],
+    boom:    ['count', 'drive', 'drive', 'count', 'drive', 'count', 'drive', 'finish'],
+    puff:    [null, null, 'boost', 'boost', 'boost', null, 'boost', 'finish'],
+  },
+};
+
+// ── 9 · Firefly Ferry ────────────────────────────────────────────────────────
+// Spark rocks between the first and last thirds of a beat over Puff's held
+// chords. The second triplet is empty. Play there to fill the space, or
+// remove the strings to hear the lilt alone. G major: G, Em, C, D.
+const LATE = 2 / 3;
+const FIREFLY_FERRY: DemoSong = {
+  id: 'demo-firefly-ferry',
+  title: 'Firefly Ferry',
+  style: 'Triplet lullaby',
+  shows: 'Hear the long and short notes in Spark’s rocking rhythm',
+  tempo: 82,
+  scale: 'major',
+  key: 7,
+  hue: 173,
+  band: {
+    spark: {
+      preset: 'orbit-chimes',
+      fx: { motion: 'orbit', gloop: 0.4 },
+      loops: {
+        lanterns: [
+          [0, 2, 0.57, 0.7], [LATE, 4, 0.28, 0.47], [1, 7, 0.75, 0.56],
+          [2, 5, 0.55, 0.67], [2 + LATE, 4, 0.28, 0.44], [3, 2, 0.8, 0.61],
+          [4, 0, 0.59, 0.7], [4 + LATE, 2, 0.28, 0.46], [5, 3, 0.75, 0.61],
+          [6, 1, 0.55, 0.65], [6 + LATE, 0, 0.3, 0.43], [7, 4, 0.84, 0.61],
+        ],
+        drift: [
+          [0, 4, 1.5, 0.59], [1 + LATE, 2, 0.27, 0.44], [2, 0, 1.55, 0.63],
+          [4, 3, 0.6, 0.68], [4 + LATE, 2, 0.3, 0.45], [5, 0, 0.85, 0.62], [6, 1, 1.6, 0.63],
+        ],
+        home: [[0, 2, 0.57, 0.72], [LATE, 4, 0.3, 0.43], [1, 7, 0.88, 0.56], [2, 5, 1.5, 0.64],
+          [4, 3, 0.52, 0.61], [4 + LATE, 2, 0.3, 0.45], [5, 1, 0.8, 0.59], [6, 0, 1.9, 0.7]],
+      },
+    },
+    puff: {
+      preset: 'pink-strings',
+      fx: { motion: 'shimmer', gloop: 0.4 },
+      loops: {
+        mist: [[0, 0, 1.85, 0.68], [2, 5, 1.8, 0.57], [4, 3, 1.83, 0.65], [6, 4, 1.88, 0.63]],
+        home: [[0, 0, 1.85, 0.66], [2, 5, 1.8, 0.57], [4, 3, 0.83, 0.61], [5, 4, 0.85, 0.58], [6, 0, 1.83, 0.65]],
+      },
+    },
+    grumble: {
+      preset: 'velvet-sub',
+      loops: {
+        oars: [[0, 0, 1.43, 0.61], [2, 5, 1.4, 0.56], [4, 3, 1.4, 0.6], [6, 4, 1.44, 0.56]],
+        home: [[0, 0, 1.43, 0.6], [2, 5, 1.4, 0.56], [4, 3, 0.67, 0.59], [5, 4, 0.69, 0.55], [6, 0, 1.6, 0.6]],
+      },
+    },
+    boom: {
+      preset: 'pillow-drums',
+      loops: {
+        splash: {
+          kick:  'o... .... o... .... o... .... o... ....',
+          hat:   '.... o... .... o... .... o... .... o...',
+          bongo: '.... .... .... o... .... .... .... o...',
+        },
+        home: { kick: 'o... .... o... .... o... o... x... ....', hat: '.... o... .... o... .... .... o... ....' },
+      },
+    },
+  },
+  blocks: {
+    spark:   ['lanterns', 'drift', 'lanterns', 'drift', 'lanterns', 'drift', 'lanterns', 'home'],
+    puff:    ['mist', 'mist', 'mist', 'mist', 'mist', null, 'mist', 'home'],
+    grumble: [null, 'oars', 'oars', 'oars', 'oars', null, 'oars', 'home'],
+    boom:    [null, null, null, 'splash', 'splash', null, 'splash', 'home'],
+  },
+};
+
+/** The shelf opens with a drum parade and closes with a lullaby. */
 export const DEMO_SONGS: readonly DemoSong[] = [
   JUNGLE_DRUM_PARADE,
   DISCO_JELLYFISH,
@@ -648,6 +875,9 @@ export const DEMO_SONGS: readonly DemoSong[] = [
   TUMMY_RUMBLE,
   SKELETON_TIPTOE,
   CLOUD_CASTLE,
+  MANGO_TANGO,
+  PIXEL_RALLY,
+  FIREFLY_FERRY,
 ];
 
 export function findDemo(id: string): DemoSong | undefined {

@@ -4,6 +4,7 @@ import { stepToSemitone } from '../../magic/scales';
 import { useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { DRUM_PADS, MONSTERS, surfaceSize } from '../../model/monsters';
 import type { Track } from '../../model/types';
+import { activeClip } from '../../model/project';
 import { getState, useApp } from '../../store/store';
 import { studio } from '../../studio/studio';
 import { onFrame, onNote } from '../../studio/visualBus';
@@ -100,6 +101,7 @@ export function PlaySurface({ track, piano, toggleLayout }: { track: Track; pian
   const count = piano ? 13 : surfaceSize(track.monster, mode);
   const info = MONSTERS[track.monster];
   const drums = track.monster === 'boom';
+  const opensRoll = !drums && (piano || !!activeClip(track)?.notes.some((n) => n.piano !== undefined));
   const { names: locked, scale, songKey, style } = useKeyNames(count);
   const names = piano ? chromaticNames : locked;
   const lane = (k: number) => (piano ? editorStep(k, scale, songKey) : k);
@@ -241,9 +243,9 @@ export function PlaySurface({ track, piano, toggleLayout }: { track: Track; pian
   }, []);
 
   return (
-    <div ref={surfaceRef} className="surface" data-monster={track.monster} data-view="keys">
+    <div ref={surfaceRef} className="surface" data-monster={track.monster} data-view="keys" data-roll-entry={opensRoll || undefined}>
       <span className="beat-light" aria-hidden />
-      <SurfaceSide track={track} face="keys" />
+      <SurfaceSide track={track} face="keys" piano={opensRoll} />
       {!drums && (
         <button
           type="button"

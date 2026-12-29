@@ -123,6 +123,33 @@ export async function idbDelete(store: StoreName, key: string, requireCommit = f
   }
 }
 
+/**
+ * Import never falls back to a session-only copy. Add (rather than put) makes
+ * collisions fail, and the two stores commit together or roll back together.
+ */
+export async function addMusic(songs: readonly { id: string }[], voices: ReadonlyMap<string, ArrayBuffer>) {
+  const db = await openDb();
+  if (!db || songs.some((p) => memory.has(memKey('projects', p.id))) ||
+    [...voices.keys()].some((id) => memory.has(memKey('samples', id)))) return false;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(['projects', 'samples'], 'readwrite');
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+      try {
+        for (const [id, bytes] of voices) tx.objectStore('samples').add(bytes, id);
+        for (const song of songs) tx.objectStore('projects').add(song, song.id);
+      } catch (error) {
+        tx.abort();
+        reject(error);
+      }
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** A partial or failed read must never leave recordings behind after a wipe.
  * Clear both stores in one transaction. Keep the current session intact on failure. */
 export async function clearMusic(): Promise<boolean> {

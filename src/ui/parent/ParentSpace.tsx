@@ -10,7 +10,10 @@ import { exportSongWav, safeFileName, saveFile } from '../../studio/export';
 import { studio } from '../../studio/studio';
 import { Icon } from '../icons/Icon';
 import { MonsterArt } from '../monsters/MonsterArt';
+import { SongBackup } from './SongBackup';
 import { IS_DEMO } from '../../env';
+
+declare const __APP_VERSION__: string;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PARENT SPACE — everything a grown-up may want to decide, kept out of the
@@ -162,7 +165,7 @@ export function ParentSpace() {
     setAskingMic(false);
     if (ok) {
       updateSettings({ micAllowed: true });
-      setMicMsg('Microphone is on. Recordings stay on this device.');
+      setMicMsg('Microphone is on. Recordings stay here unless you save or share them.');
     } else {
       updateSettings({ micAllowed: false });
       setMicMsg('Permission was not given. You can allow it in the browser’s site settings.');
@@ -197,6 +200,7 @@ export function ParentSpace() {
             <option value="ps-mic">Microphone</option>
             <option value="ps-access">Accessibility</option>
             <option value="ps-time">Play time</option>
+            {!IS_DEMO && <option value="ps-backup">Song backups</option>}
             <option value="ps-songs">Songs</option>
             <option value="ps-privacy">Privacy</option>
           </select>
@@ -258,6 +262,8 @@ export function ParentSpace() {
           </button>
         </section>
 
+        {!IS_DEMO && <SongBackup />}
+
         <section className="ps-section" aria-labelledby="ps-mic">
           <h2 id="ps-mic" tabIndex={-1}><Icon name="mic" /> Microphone (Mimic)</h2>
           <label className="ps-toggle">
@@ -265,7 +271,7 @@ export function ParentSpace() {
             <span>Let Mimic record short sounds with the microphone</span>
           </label>
           <p className="ps-note">
-            Holding Mimic’s pink button records up to 3 seconds. Sounds stay on this device.
+            Holding Mimic’s pink button records up to 3 seconds. Recordings stay here unless you save or share them.
             Switching the microphone off keeps existing recordings and stops new ones.
           </p>
           {micMsg && (
@@ -343,7 +349,7 @@ export function ParentSpace() {
 
         <section className="ps-section" aria-labelledby="ps-songs">
           <h2 id="ps-songs" tabIndex={-1}><Icon name="note" /> Songs on this device</h2>
-          {warning ? <p className="ps-status" role="alert">{warning} {!IS_DEMO && 'Save audio copies before closing.'}</p>
+          {warning ? <p className="ps-status" role="alert">{warning} {!IS_DEMO && 'Make a song backup before closing.'}</p>
             : <p className="ps-note">Tap a title to rename it. Changes save automatically.</p>}
           <ul className="ps-songs">
             {songs.map((m) => (
@@ -366,7 +372,7 @@ export function ParentSpace() {
           )}
           {storage && (
             <p className="ps-note">
-              Using {storage.used}. {storage.persisted ? 'Protected from automatic clean-up by the browser.' : 'The browser may clear this data if the device runs low on space — save audio files of favourite songs.'}
+              Using {storage.used}. {storage.persisted ? 'Protected from automatic clean-up by the browser.' : 'The browser may clear this data if the device runs low on space — back up favourite songs.'}
             </p>
           )}
           {warning && <p className="ps-status">{warning}</p>}
@@ -400,8 +406,9 @@ export function ParentSpace() {
 
         <footer className="ps-foot">
           <p>
-            Monster Synth 0.1 · Make Noise. Make Monsters. Make Music. · Works offline once installed (Add to Home Screen).
+            Monster Synth {__APP_VERSION__} · CRE8OR Labs · Works offline after the first full visit.
           </p>
+          {!IS_DEMO && <a className="ps-credits" href="./NOTICE.txt" target="_blank" rel="noopener noreferrer">Software and font credits</a>}
         </footer>
       </div>
     </dialog>

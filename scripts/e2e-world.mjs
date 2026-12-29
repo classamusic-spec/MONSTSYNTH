@@ -25,7 +25,8 @@ try {
       };
     }, { fallback: mode === 'fallback', force: !process.env.WEBKIT });
     await page.goto(url, { waitUntil: 'networkidle' });
-    await page.waitForFunction(() => window.__monster?.getState().ready);
+    await page.locator('.wake-btn').waitFor();
+    const dev = await page.evaluate(() => !!window.__monster);
     const checkRenderer = async (selector) => {
       const element = page.locator(selector);
       if (mode === 'live') {
@@ -43,22 +44,22 @@ try {
       await choice.click();
       assert.equal(await choice.getAttribute('aria-pressed'), 'true');
       assert.equal(await page.locator('.app').getAttribute('data-world'), world);
-      assert.ok(!await page.evaluate(() => window.__monster.getState().awake));
+      assert.equal(await page.locator('.app').getAttribute('data-awake'), 'false');
     }
     await page.locator('.wake').click();
-    await page.waitForFunction(() => window.__monster.getState().awake);
-    await page.evaluate(() => window.__monster.actions.updateSettings({ hints: false }));
+    await page.locator('.app[data-awake=true]').waitFor();
+    if (dev) await page.evaluate(() => window.__monster.actions.updateSettings({ hints: false }));
     await checkRenderer('.stage');
     assert.equal(await page.locator('.pod').count(), 4);
-    assert.equal(await page.evaluate(() => window.__monster.studio.debug().state), 'running');
+    if (dev) assert.equal(await page.evaluate(() => window.__monster.studio.debug().state), 'running');
     for (const world of ['reef', 'canyon', 'valley']) {
       await page.locator('.change-world').click();
       await page.locator('.vista-' + world + '[data-active="true"]').waitFor();
     }
-    const volume = () => page.evaluate(() => window.__monster.getState().settings.volume);
+    const volume = () => page.locator('.volume-toggle').getAttribute('aria-label');
     const initial = await volume();
     await page.locator('.volume-toggle').click();
-    assert.equal(await volume(), 0);
+    assert.equal(await volume(), 'Sound on');
     await page.locator('.volume-toggle').click();
     assert.equal(await volume(), initial);
     await page.keyboard.down('a');
@@ -68,7 +69,7 @@ try {
     await page.keyboard.up('a');
     assert.equal(await page.locator('.key[data-keyboard=true]').count(), 0);
     // Check the tone actually reaching Studio during a held note.
-    await page.evaluate(() => {
+    if (dev) await page.evaluate(() => {
       const studio = window.__monster.studio;
       const move = studio.move.bind(studio);
       window.tones = [];
@@ -82,12 +83,16 @@ try {
     await page.mouse.move(x, r.y + r.height / 2);
     await page.mouse.down();
     await page.mouse.move(x, r.y + 6);
+    const tone = () => page.locator('.key-tone').evaluate((el) => parseFloat(el.style.transform.split('(')[1]));
+    assert.ok((await tone()) < -40);
     await page.mouse.move(x, r.y + r.height - 6);
+    assert.ok((await tone()) > 40);
     await page.mouse.up();
-    assert.ok(await page.evaluate(() => Math.max(...window.tones) > .8 && Math.min(...window.tones) < -.8));
-    assert.equal(await page.evaluate(() => window.__monster.studio.debug().live), 0);
+    assert.equal(await page.locator('.key-tone').count(), 0);
+    if (dev) assert.ok(await page.evaluate(() => Math.max(...window.tones) > .8 && Math.min(...window.tones) < -.8));
+    if (dev) assert.equal(await page.evaluate(() => window.__monster.studio.debug().live), 0);
     await page.locator('.jam-button').click();
-    await page.waitForFunction(() => window.__monster.studio.debug().playing);
+    await page.locator('.t-play[data-playing=true]').waitFor();
     await page.locator('.t-play').click();
     await page.locator('.stage-tools .tool-costume').click();
     await page.locator('.pod[data-selected=true] .m-accessory').waitFor({ timeout: 3500 });

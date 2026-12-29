@@ -5,6 +5,64 @@ import type { SongPicture } from '../../magic/lessons';
 // "the star song" or "the boat song". Flat shapes on a 120 × 120 canvas.
 
 const PICTURES: Record<SongPicture, ReactElement> = {
+  clock: (
+    <g strokeLinecap="round">
+      <path d="m39 87-7 14m49-14 7 14" stroke="#f19042" strokeWidth="8" />
+      <ellipse cx="33" cy="24" rx="18" ry="11" fill="#ff3d67" transform="rotate(-29 33 24)" />
+      <ellipse cx="87" cy="24" rx="18" ry="11" fill="#ff3d67" transform="rotate(29 87 24)" />
+      <circle cx="60" cy="60" r="39" fill="#fff4d3" stroke="#ff573d" strokeWidth="7" />
+      <path d="m41 46 19 14 14-23" fill="none" stroke="#311855" strokeWidth="7" />
+      <circle cx="60" cy="60" r="6" fill="#ffb729" />
+    </g>
+  ),
+  bay: (
+    <g>
+      {[[49, 65, 35], [90, 29, 16], [85, 92, 10]].map(([x, y, r]) => (
+        <g key={x}>
+          <circle cx={x} cy={y} r={r} stroke="#86fff4" strokeWidth="4" fill="#38bde8" />
+          <circle cx={x - r * .34} cy={y - r * .41} r={r * .21} fill="#fff" />
+        </g>
+      ))}
+      <path d="M27 69a23 23 0 0 0 33 16" fill="none" stroke="#a3f5ff" strokeWidth="5" strokeLinecap="round" />
+    </g>
+  ),
+  honey: (
+    <g>
+      <ellipse cx="34" cy="35" rx="17" ry="23" fill="#fff7ed" transform="rotate(-32 34 35)" />
+      <ellipse cx="86" cy="35" rx="17" ry="23" fill="#fff7ed" transform="rotate(32 86 35)" />
+      <circle cx="60" cy="66" r="36" fill="#ffbe30" />
+      <path d="M24 67h72l-2 10H26zm6 19h60l-10 10H40Z" fill="#5d2b26" />
+      <circle cx="47" cy="53" r="5" fill="#28133b" /><circle cx="73" cy="53" r="5" fill="#28133b" />
+    </g>
+  ),
+  kite: (
+    <g>
+      <path d="M58 78q17 17-6 20t-8 12" stroke="#ffe48c" strokeWidth="5" fill="none" strokeLinecap="round" />
+      <path d="M16 41 66 9 60 45Z" fill="#ff4575" /><path d="M66 9 101 51 60 45Z" fill="#ffce4f" />
+      <path d="M16 41 58 85 60 45Z" fill="#bf75ff" /><path d="M101 51 58 85 60 45Z" fill="#41dcff" />
+      <path d="M16 41 66 9 101 51 58 85Zm0 0 85 10M66 9l-8 76" stroke="#fff2c2" strokeWidth="3" fill="none" />
+    </g>
+  ),
+  robot: (
+    <g>
+      <path d="M60 20v15" stroke="#ffa238" strokeWidth="5" />
+      <circle cx="60" cy="15" r="7" fill="#ff2f8b" />
+      <rect x="12" y="43" width="96" height="28" rx="8" fill="#ffab3d" />
+      <rect x="22" y="29" width="76" height="58" rx="16" fill="#8aaaff" />
+      <rect x="29" y="36" width="62" height="43" rx="13" fill="#160c42" />
+      <path d="M47 48v9m26-9v9M54 65q6 7 12 0" stroke="#74fff4" strokeWidth="6" strokeLinecap="round" fill="none" />
+      <path d="M43 87v13m34-13v13" stroke="#8aaaff" strokeWidth="13" strokeLinecap="round" />
+    </g>
+  ),
+  treasure: (
+    <g>
+      <rect x="23" y="55" width="74" height="45" rx="7" fill="#bd523c" stroke="#ffbf3c" strokeWidth="5" />
+      <path d="M23 72h74M35 55v46m50-46v46" stroke="#ffbf3c" strokeWidth="5" />
+      <rect x="53" y="66" width="14" height="16" rx="4" fill="#ffdb61" />
+      <path d="M29 27 41 13h38l12 14-31 29Z" fill="#1adba1" />
+      <path d="M29 27h62L79 13H41Z" fill="#70ffe1" /><path d="m60 56 11-29H49Z" fill="#009f93" />
+    </g>
+  ),
   ladder: (
     <g>
       <path d="M26 103 53 14M68 103 95 14" stroke="#fff7e9" strokeWidth="7" strokeLinecap="round" />

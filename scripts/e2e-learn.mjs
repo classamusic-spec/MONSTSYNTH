@@ -47,9 +47,36 @@ const contrastOf = (els) =>
 await page.locator('.dock-btn[data-screen="learn"]').click();
 await page.waitForTimeout(300);
 const lessonCards = page.locator('.lesson-card:not(.lesson-first-beat)');
-check('Learn shows the song shelf', (await lessonCards.count()) === 11, `${await lessonCards.count()} songs`);
+check('Learn shows the song shelf', (await lessonCards.count()) === 17, `${await lessonCards.count()} songs`);
 check('the first-beat card leads the shelf', (await page.locator('.lesson-shelf .lesson-card').first().getAttribute('data-song')) === 'first-beat');
 await shot('learn-shelf-tablet');
+
+// Filters stay in Learn and never hide the Ear game or change star totals.
+const score = await page.locator('.learn-score').getAttribute('aria-label');
+const chooseTopic = (name) => page.getByRole('button', { name, exact: true }).click();
+const found = new Set();
+for (const topic of ['Basics', 'Rhythm', 'Melody']) {
+  await chooseTopic(topic);
+  const ids = await page.$$eval('.lesson-card', (cards) => cards.map((c) => c.dataset.song));
+  ids.forEach((id) => found.add(id));
+  check(`${topic} shows six lessons and the same overall progress`,
+    ids.length === 6 && ids.includes('first-beat') === (topic === 'Basics') &&
+    (await page.locator('.ear-launch').isVisible()) && (await page.locator('.learn-score').getAttribute('aria-label')) === score);
+}
+check('every activity belongs to a topic', found.size === 18);
+await chooseTopic('Rhythm');
+await page.locator('.lesson-card[data-song="bubble-bay"]').click();
+const rests = await page.evaluate(() => {
+  const notes = document.querySelectorAll('.lesson-rhythm i');
+  const bar = document.querySelector('.lesson-rhythm').getBoundingClientRect();
+  return (notes[3].getBoundingClientRect().left - notes[2].getBoundingClientRect().right) / bar.width;
+});
+check('the resting beat has a one-beat gap on the visual score', Math.abs(rests - 1 / 8) < .001);
+await page.getByRole('button', { name: 'Other songs' }).click();
+check('returning to Learn restores the selected topic and keyboard focus',
+  (await page.locator('.lesson-shelf').getAttribute('data-topic')) === 'Rhythm' &&
+  (await page.evaluate(() => document.activeElement?.dataset.song)) === 'bubble-bay');
+await chooseTopic('All');
 
 // Compare what the ear game asks against the two notes that actually sound.
 // Replays and retries keep the pair. Progress belongs to this round of play only.

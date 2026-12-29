@@ -184,9 +184,39 @@
   --tilt: 7deg;
 }
 
+.song-demos [data-demo='demo-mango-tango'] {
+  --sky: url('../../assets/canyon.webp');
+  --glint: #fff477;
+  --night: #742b49;
+  --light: radial-gradient(ellipse at 72% 52%, #fff79596, transparent 54%),
+    linear-gradient(120deg, #ff4a5778, #ffa23894 54%, #ee424f8c);
+}
+.song-demos [data-demo='demo-pixel-rally'] {
+  --glint: #ffabb5;
+  --night: #46114d;
+  --light: repeating-linear-gradient(-22deg,transparent 0 12%, #ff69d149 12.2% 12.7%,transparent 13% 26%),
+    linear-gradient(22deg,#ca2d55bf, #c114556b 48%, #150554a6);
+  --lead: 73%;
+  --landmark: 27%;
+  --tilt: 10deg;
+}
+.song-demos [data-demo='demo-firefly-ferry'] {
+  --sky: url('../../assets/reef.webp');
+  --glint: #93ffe5;
+  --night: #0c3558;
+  --light: radial-gradient(ellipse at 67% 33%, #8dffbf59, transparent 46%),
+    linear-gradient(50deg, #13799347, #060c5bb8 66%);
+  --tilt: -6deg;
+}
+
 @container (max-width: 540px) {
   .song-group.song-demos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .song-demos .song-demo { height: clamp(154px, 50cqw, 236px); }
+  /* Keep the ninth cover on the centre line of the final row. */
+  .song-demos .song-demo:last-child:nth-child(even) {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
 }
 @container (max-width: 245px) {
   .song-demo .album-caption { height: 59px; gap: .12em 2cqw; }

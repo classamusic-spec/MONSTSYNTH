@@ -42,7 +42,15 @@ window.addEventListener('pagehide', () => void flushSave());
 if (import.meta.env.VITE_DEMO !== '1' && import.meta.env.PROD && 'serviceWorker' in navigator && window.top === window.self) {
   window.addEventListener('load', () => {
     import('virtual:pwa-register')
-      .then(({ registerSW }) => registerSW({ immediate: true }))
+      .then(({ registerSW }) => registerSW({
+        immediate: true,
+        onNeedReload() {
+          // A new worker must never interrupt a live take, export or lesson.
+          // Once playing, pick up updated assets on the next normal launch.
+          if (!getState().awake) window.location.reload();
+          else void flushSave();
+        },
+      }))
       .catch(() => {
         /* offline support is a bonus, never a blocker */
       });
@@ -50,4 +58,6 @@ if (import.meta.env.VITE_DEMO !== '1' && import.meta.env.PROD && 'serviceWorker'
 }
 
 // Test hook for automated browser checks (no production behaviour depends on it).
-(window as unknown as { __monster: unknown }).__monster = { studio, getState, setState, actions, bus };
+if (import.meta.env.DEV) {
+  (window as unknown as { __monster: unknown }).__monster = { studio, getState, setState, actions, bus };
+}

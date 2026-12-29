@@ -15,6 +15,9 @@ const spotlight: Record<string, MonsterKind> = {
   'demo-tummy-rumble': 'grumble',
   'demo-skeleton-tiptoe': 'spark',
   'demo-cloud-castle': 'puff',
+  'demo-mango-tango': 'mimic',
+  'demo-pixel-rally': 'bloop',
+  'demo-firefly-ferry': 'spark',
 };
 
 const costumes = import.meta.glob<string>('../../assets/costumes/*.webp', { eager: true, query: '?url', import: 'default' });

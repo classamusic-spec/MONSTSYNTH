@@ -19,7 +19,10 @@ import { PAINT_ROW } from '../model/types';
 export const LESSON_KEYS = 8;
 export const PHRASE_BEATS = DEFAULT_LOOP_BEATS;
 
-export type SongPicture = 'buns' | 'lamb' | 'star' | 'boat' | 'farm' | 'bridge' | 'joy' | 'bells' | 'ladder' | 'cave' | 'rocket';
+export type SongPicture = 'buns' | 'lamb' | 'star' | 'boat' | 'farm' | 'bridge' | 'joy' | 'bells' | 'ladder' | 'cave' | 'rocket'
+  | 'clock' | 'bay' | 'honey' | 'kite' | 'robot' | 'treasure';
+
+export type LessonTopic = 'Basics' | 'Rhythm' | 'Melody';
 
 /** [beat inside the phrase, scale step 0..7, length in beats, sung word or syllable] */
 export type LessonNote = [beat: number, step: number, dur: number, word: string];
@@ -34,6 +37,10 @@ export interface TeachSong {
   id: string;
   title: string;
   picture: SongPicture;
+  topic: LessonTopic;
+  /** Shelf label and a short, playable idea for the listening phase. */
+  skill: string;
+  tip: string;
   /** Who sings it (and plays the melody when it becomes a song). */
   teacher: MonsterKind;
   tempo: number;
@@ -52,6 +59,9 @@ const HOT_CROSS_BUNS: TeachSong = {
   id: 'hot-cross-buns',
   title: 'Hot Cross Buns',
   picture: 'buns',
+  topic: 'Basics',
+  skill: 'Three keys',
+  tip: 'Walk down three keys, then repeat.',
   teacher: 'bloop',
   tempo: 96,
   key: 0,
@@ -73,6 +83,9 @@ const MARY: TeachSong = {
   id: 'mary-lamb',
   title: 'Mary Had a Little Lamb',
   picture: 'lamb',
+  topic: 'Basics',
+  skill: 'Same notes',
+  tip: 'Listen for three taps on the same key.',
   teacher: 'mimic',
   tempo: 100,
   key: 0,
@@ -100,6 +113,9 @@ const TWINKLE: TeachSong = {
   id: 'twinkle',
   title: 'Twinkle Twinkle Little Star',
   picture: 'star',
+  topic: 'Melody',
+  skill: 'Note pairs',
+  tip: 'Play each pair on the same key.',
   teacher: 'spark',
   tempo: 96,
   key: 0,
@@ -119,6 +135,9 @@ const ROW_YOUR_BOAT: TeachSong = {
   id: 'row-your-boat',
   title: 'Row Row Row Your Boat',
   picture: 'boat',
+  topic: 'Rhythm',
+  skill: 'Triplets',
+  tip: 'Fit three quick notes into one beat.',
   teacher: 'bloop',
   tempo: 88,
   key: 0,
@@ -157,6 +176,9 @@ const OLD_MACDONALD: TeachSong = {
   id: 'old-macdonald',
   title: 'Old MacDonald',
   picture: 'farm',
+  topic: 'Rhythm',
+  skill: 'Refrains',
+  tip: 'Listen for the return of E–I–E–I–O.',
   teacher: 'bloop',
   tempo: 108,
   key: 2,
@@ -196,6 +218,9 @@ const LONDON_BRIDGE: TeachSong = {
   id: 'london-bridge',
   title: 'London Bridge',
   picture: 'bridge',
+  topic: 'Melody',
+  skill: 'Up & down',
+  tip: 'Follow the notes as they dip and rise.',
   teacher: 'bloop',
   tempo: 104,
   key: 0,
@@ -216,6 +241,9 @@ const ODE_TO_JOY: TeachSong = {
   id: 'ode-to-joy',
   title: 'Ode to Joy',
   picture: 'joy',
+  topic: 'Melody',
+  skill: 'Same tune',
+  tip: 'New words can fit a tune you know.',
   teacher: 'spark',
   tempo: 100,
   key: 0,
@@ -247,6 +275,9 @@ const JINGLE_BELLS: TeachSong = {
   id: 'jingle-bells',
   title: 'Jingle Bells',
   picture: 'bells',
+  topic: 'Rhythm',
+  skill: 'Beat patterns',
+  tip: 'Listen for the short groups of three.',
   teacher: 'spark',
   tempo: 116,
   key: 0,
@@ -269,6 +300,9 @@ const CLOUD_LADDER: TeachSong = {
   id: 'cloud-ladder',
   title: 'Cloud Ladder',
   picture: 'ladder',
+  topic: 'Basics',
+  skill: 'Step by step',
+  tip: 'Move to the next key, then back down.',
   teacher: 'puff',
   tempo: 90,
   key: 0,
@@ -283,6 +317,9 @@ const GLOW_CAVE: TeachSong = {
   id: 'glow-cave',
   title: 'Glow Cave',
   picture: 'cave',
+  topic: 'Basics',
+  skill: 'Echoes',
+  tip: 'Copy each group of three notes.',
   teacher: 'mimic',
   tempo: 101,
   key: 5,
@@ -297,6 +334,9 @@ const ROCKET_HOP: TeachSong = {
   id: 'rocket-hop',
   title: 'Rocket Hop',
   picture: 'rocket',
+  topic: 'Melody',
+  skill: 'Skipping keys',
+  tip: 'Skip over one key to reach the next.',
   teacher: 'bloop',
   tempo: 112,
   key: 2,
@@ -308,17 +348,151 @@ const ROCKET_HOP: TeachSong = {
   ],
 };
 
-/** Easiest first. */
+// Eight evenly spaced syllables make a pulse. The second half swaps pitches
+// without speeding up, so children can march through both phrases.
+const TICK_TOCK_TOWN: TeachSong = {
+  id: 'tick-tock-town',
+  title: 'Tick Tock Town',
+  picture: 'clock',
+  topic: 'Basics',
+  skill: 'Steady beat',
+  tip: 'Tap once for every tick.',
+  teacher: 'bloop',
+  tempo: 88,
+  key: 0,
+  level: 1,
+  phrases: [
+    {
+      notes: [q(0, 2, 'Tick'), q(1, 0, 'tock'), q(2, 2, 'tick'), q(3, 0, 'tock'),
+        q(4, 2, 'Feet'), q(5, 2, 'go'), q(6, 1, 'clip'), q(7, 1, 'clop')],
+      chords: [0, 0, 0, 4],
+    },
+    {
+      notes: [q(0, 1, 'Tick'), q(1, 2, 'tock'), q(2, 1, 'tick'), q(3, 2, 'tock'),
+        q(4, 0, 'Wake'), q(5, 2, 'up'), q(6, 1, 'small'), q(7, 0, 'town')],
+      chords: [4, 0, 0, 0],
+    },
+  ],
+};
+
+// A whole beat of silence follows each pop. A second phrase moves the
+// same rests to a different tune.
+const BUBBLE_BAY: TeachSong = {
+  id: 'bubble-bay',
+  title: 'Bubble Bay',
+  picture: 'bay',
+  topic: 'Rhythm',
+  skill: 'Rests',
+  tip: 'Leave one beat of quiet after each pop.',
+  teacher: 'mimic',
+  tempo: 88,
+  key: 2,
+  level: 1,
+  phrases: [
+    { notes: [q(0, 0, 'Bub'), q(1, 2, 'bles'), q(2, 4, 'pop'), q(4, 3, 'Big'), q(5, 3, 'ones'), q(6, 1, 'pop')], chords: [0, 0, 3, 4] },
+    { notes: [q(0, 2, 'Small'), q(1, 2, 'ones'), q(2, 0, 'pop'), q(4, 3, 'One'), q(5, 1, 'last'), q(6, 0, 'pop')], chords: [0, 0, 4, 0] },
+  ],
+};
+
+const HONEY_BUZZ: TeachSong = {
+  id: 'honey-buzz',
+  title: 'Honey Buzz',
+  picture: 'honey',
+  topic: 'Rhythm',
+  skill: 'Short & long',
+  tip: 'Two quick taps, then a long buzz.',
+  teacher: 'puff',
+  tempo: 84,
+  key: 7,
+  level: 1,
+  phrases: [
+    { notes: [q(0, 2, 'Zip', 0.5), q(0.5, 1, 'zip', 0.5), q(1, 0, 'buzz', 3), q(4, 3, 'Zip', 0.5), q(4.5, 2, 'zip', 0.5), q(5, 1, 'buzz', 3)], chords: [0, 0, 4, 4] },
+    { notes: [q(0, 3, 'Sip', 0.5), q(0.5, 1, 'sip', 0.5), q(1, 4, 'buzz', 3), q(4, 4, 'Zip', 0.5), q(4.5, 2, 'zip', 0.5), q(5, 0, 'home', 3)], chords: [4, 4, 0, 0] },
+  ],
+};
+
+const KITE_CHASE: TeachSong = {
+  id: 'kite-chase',
+  title: 'Kite Chase',
+  picture: 'kite',
+  topic: 'Melody',
+  skill: 'Octaves',
+  tip: 'The two end keys are an octave apart.',
+  teacher: 'spark',
+  tempo: 94,
+  key: 0,
+  level: 2,
+  phrases: [
+    { notes: [q(0, 0, 'Low', 2), q(2, 7, 'high', 2), q(4, 7, 'swoop'), q(5, 4, 'back'), q(6, 0, 'down', 2)], chords: [0, 3, 0, 0] },
+    { notes: [q(0, 7, 'High', 2), q(2, 0, 'low', 2), q(4, 2, 'catch'), q(5, 4, 'the'), q(6, 7, 'wind', 2)], chords: [0, 3, 0, 0] },
+    { notes: [q(0, 0, 'Red'), q(1, 7, 'kite', 2), q(3, 5, 'now'), q(4, 4, 'glide'), q(5, 1, 'back'), q(6, 0, 'home', 2)], chords: [0, 3, 4, 0] },
+  ],
+};
+
+// A short pickup between the beats. The middle phrase shifts the same
+// pulse onto a new note, then an answer lands squarely on the beat.
+const ROBO_BOUNCE: TeachSong = {
+  id: 'robo-bounce',
+  title: 'Robo Bounce',
+  picture: 'robot',
+  topic: 'Rhythm',
+  skill: 'Offbeats',
+  tip: 'Count “one and two and”. Beep on “and”.',
+  teacher: 'mimic',
+  tempo: 92,
+  key: 5,
+  level: 3,
+  phrases: [
+    {
+      notes: [q(0.5, 2, 'Beep', 0.5), q(1.5, 2, 'beep', 0.5), q(2, 4, 'turn'), q(3, 2, 'right'),
+        q(4.5, 3, 'Beep', 0.5), q(5.5, 3, 'beep', 0.5), q(6, 1, 'blue'), q(7, 3, 'light')],
+      chords: [0, 0, 3, 4],
+    },
+    {
+      notes: [q(0.5, 4, 'Beep', 0.5), q(1.5, 4, 'beep', 0.5), q(2, 2, 'turn'), q(3, 0, 'left'),
+        q(4.5, 1, 'Beep', 0.5), q(5.5, 1, 'beep', 0.5), q(6, 3, 'two'), q(7, 1, 'steps')],
+      chords: [4, 0, 4, 4],
+    },
+    { notes: [q(0.5, 4, 'Beep', 0.5), q(1.5, 2, 'beep', 0.5), q(2, 0, 'spin', 2), q(4, 3, 'Land'), q(5, 1, 'and'), q(6, 0, 'grin', 2)], chords: [0, 0, 4, 0] },
+  ],
+};
+
+const TREASURE_TRIO: TeachSong = {
+  id: 'treasure-trio',
+  title: 'Treasure Trio',
+  picture: 'treasure',
+  topic: 'Melody',
+  skill: 'Broken chords',
+  tip: 'Play three chord notes one at a time.',
+  teacher: 'spark',
+  tempo: 105,
+  key: 2,
+  level: 3,
+  phrases: [
+    { notes: [q(0, 0, 'Turn'), q(1, 2, 'the'), q(2, 4, 'key', 2), q(4, 4, 'One'), q(5, 2, 'two'), q(6, 0, 'three', 2)], chords: [0, 0, 0, 0] },
+    { notes: [q(0, 3, 'Lift'), q(1, 5, 'the'), q(2, 7, 'lid', 2), q(4, 7, 'What'), q(5, 5, 'is'), q(6, 3, 'hid', 2)], chords: [3, 3, 3, 3] },
+    { notes: [q(0, 1, 'Three'), q(1, 4, 'bright'), q(2, 6, 'gems', 2), q(4, 6, 'Shine'), q(5, 4, 'for'), q(6, 1, 'us', 2)], chords: [4, 4, 4, 4] },
+    { notes: [q(0, 0, 'One', 0.5), q(0.5, 2, 'two', 0.5), q(1, 4, 'three', 3), q(4, 4, 'One'), q(5, 2, 'for'), q(6, 0, 'me', 2)], chords: [0, 0, 0, 0] },
+  ],
+};
+
+/** Easiest first. Each topic keeps the same order when filtered. */
 export const TEACH_SONGS: TeachSong[] = [
   HOT_CROSS_BUNS,
-  MARY,
+  TICK_TOCK_TOWN,
   CLOUD_LADDER,
+  BUBBLE_BAY,
+  MARY,
+  HONEY_BUZZ,
   GLOW_CAVE,
+  KITE_CHASE,
   TWINKLE,
+  ROCKET_HOP,
+  LONDON_BRIDGE,
   ROW_YOUR_BOAT,
   OLD_MACDONALD,
-  LONDON_BRIDGE,
-  ROCKET_HOP,
+  ROBO_BOUNCE,
+  TREASURE_TRIO,
   ODE_TO_JOY,
   JINGLE_BELLS,
 ];

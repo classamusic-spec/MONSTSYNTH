@@ -31,7 +31,8 @@ const shot = async (page, name) => shots && (await page.screenshot({ path: `${sh
   await page.waitForTimeout(400);
   await page.locator('.dock-btn[data-screen="songs"]').click();
   await page.waitForTimeout(300);
-  check('the shelf shows six demo songs', (await page.locator('.song-demo').count()) === 6);
+  check('the shelf shows nine demo songs with illustrated covers', await page.locator('.song-demo').evaluateAll((cards) =>
+    cards.length === 9 && cards.every((card) => card.querySelector('.demo-scenery path') && card.querySelectorAll('.portrait-monster').length === 4)));
   check('the shelf shows My first beat', (await page.locator('.song-first-beat').count()) === 1);
   await shot(page, 'songs-shelf');
   await page.locator('.song-demo[data-demo="demo-disco-jellyfish"]').click();
@@ -197,7 +198,9 @@ for (const [w, h, tag] of [
   await page.mouse.click(512, 384);
   await page.waitForTimeout(400);
   const heard = [];
-  for (const id of ['demo-jungle-drum-parade', 'demo-disco-jellyfish', 'demo-skeleton-tiptoe']) {
+  const ids = ['demo-jungle-drum-parade', 'demo-disco-jellyfish', 'demo-skeleton-tiptoe',
+    'demo-mango-tango', 'demo-pixel-rally', 'demo-firefly-ferry'];
+  for (const id of ids) {
     await page.locator('.dock-btn[data-screen="songs"]').click();
     await page.locator(`.song-demo[data-demo="${id}"]`).click();
     await page.waitForTimeout(600);
@@ -209,7 +212,7 @@ for (const [w, h, tag] of [
       }),
     );
   }
-  check('each demo opens with its own tune and sounds', heard.every((h) => h.tune) && new Set(heard.map((h) => h.sounds)).size === 3 && new Set(heard.map((h) => h.tempo)).size === 3, JSON.stringify(heard));
+  check('each demo opens with its own tune and sounds', heard.every((h) => h.tune) && new Set(heard.map((h) => h.sounds)).size === ids.length && new Set(heard.map((h) => h.tempo)).size === ids.length, JSON.stringify(heard));
   await ctx.close();
 }
 

@@ -52,6 +52,55 @@ describe('song lessons', () => {
     expect(new Set(TEACH_SONGS.map((song) => song.picture)).size).toBe(TEACH_SONGS.length);
   });
 
+  it('offers a skill and a teaching cue for each song in increasing difficulty', () => {
+    expect(TEACH_SONGS).toHaveLength(17);
+    for (const topic of ['Basics', 'Rhythm', 'Melody']) {
+      const songs = TEACH_SONGS.filter((song) => song.topic === topic);
+      expect(songs).toHaveLength(topic === 'Basics' ? 5 : 6); // the sixth starter is My first beat
+      const levels = songs.map((song) => song.level);
+      expect(levels).toEqual([...levels].sort());
+      for (const song of songs) {
+        expect(song.skill.length).toBeGreaterThan(0);
+        expect(song.tip.length).toBeGreaterThan(song.skill.length);
+      }
+    }
+  });
+
+  it('teaches a steady pulse, rests, contrasting durations and offbeats', () => {
+    const lesson = (id: string) => TEACH_SONGS.find((song) => song.id === id)!;
+    const ticks = songNotes(lesson('tick-tock-town'));
+    expect(ticks).toHaveLength(16);
+    ticks.forEach((note, beat) => {
+      expect(note.absBeat).toBe(beat);
+      expect(note.dur).toBe(1);
+    });
+    const bubbles = songNotes(lesson('bubble-bay'));
+    bubbles.forEach((note, i) => {
+      const gap = (bubbles[i + 1]?.absBeat ?? 16) - note.absBeat - note.dur;
+      expect(gap).toBe(note.word === 'pop' ? 1 : 0);
+    });
+    for (const { notes } of lesson('honey-buzz').phrases) {
+      expect(notes.map((note) => note[2])).toEqual([0.5, 0.5, 3, 0.5, 0.5, 3]);
+    }
+    const beeps = songNotes(lesson('robo-bounce')).filter((note) => note.word.toLowerCase() === 'beep');
+    expect(beeps.length).toBeGreaterThan(0);
+    expect(beeps.every((note) => note.absBeat % 1 === 0.5)).toBe(true);
+  });
+
+  it('teaches both directions of the octave and outlines the three primary chords', () => {
+    const kite = TEACH_SONGS.find((song) => song.id === 'kite-chase')!;
+    const leaps = kite.phrases.map(({ notes }) => notes[1][1] - notes[0][1]);
+    expect(leaps).toContain(7);
+    expect(leaps).toContain(-7);
+    const treasure = TEACH_SONGS.find((song) => song.id === 'treasure-trio')!;
+    expect(treasure.phrases.map((phrase) => phrase.chords[0])).toEqual([0, 3, 4, 0]);
+    for (const { notes, chords } of treasure.phrases) {
+      const steps = notes.map((note) => note[1]);
+      expect(steps.slice(0, 3)).toEqual(steps.slice(3).reverse());
+      expect(steps.slice(0, 3).map((step) => (step - chords[0] + 7) % 7).sort()).toEqual([0, 2, 4]);
+    }
+  });
+
   it('song ids are unique', () => {
     expect(new Set(TEACH_SONGS.map((s) => s.id)).size).toBe(TEACH_SONGS.length);
   });

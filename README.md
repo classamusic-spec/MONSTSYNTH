@@ -13,6 +13,10 @@ A tablet-first creative music toy for children aged about 3–10. It is built fr
 
 [Play Monster Synth on GitHub Pages](https://classamusic-spec.github.io/MONSTSYNTH/)
 
+| Chromatic piano roll | Lessons by skill | Parent backups |
+|---|---|---|
+| ![All 13 pitches in the roll](docs/images/phone-roll.jpg) | ![Learn filters and original song art](docs/images/phone-learn.jpg) | ![Song backups in Parent Space](docs/images/phone-backup.jpg) |
+
 ## Play the new Lab
 
 Choose a world on the title screen, then tap **Let's play!** to unlock sound. The app remembers your last world on this device when storage is available. Choose a performer or use 1–6. Play a chord with A S D F G H J K, or slide up or down a held key to shape the tone. Drag across the row to play a run. The starting tone is recorded with each note. Movement during the note is live.
@@ -20,9 +24,9 @@ Choose a world on the title screen, then tap **Let's play!** to unlock sound. Th
 * **Jam** adds drums and bass from the groove collection to available empty parts, leaving your selected monster free to play. Use Undo to take the backing out in one step.
 * **The planet button** moves the stage between Echo Valley, Bubble Reef and Crystal Canyon. **The speaker** toggles sound within the parent-set ceiling.
 * **The sound panel** cycles the selected monster's patches. The arrow opens its sound gallery. Tap any costume to audition that sound and choose Done to keep playing. Holding the sound portrait or pressing Alt+Down also opens the gallery. The small monster buttons change effects. In the gallery, **Motion FX** adds Pulse (tremolo), Orbit (stereo movement) or Shimmer (chorus) to a single performer. Tap a loop badge to let a performer sleep.
-* **Monster Piano** sits to the left of the keys. Pick a melody monster and tap Piano to play all 13 pitches from C to C. The upper keys have eyes. Play them on a keyboard with A W S E D F T G Y H U J K. Tap Pads to return to the scale. Boom always keeps the drum pads. Beat Hop groups nearby pitches into eight rows. Recording, playback and WAV export keep the original pitches. Moving a bead to a scale row retunes it.
+* **Monster Piano** sits to the left of the keys. Pick a melody monster and tap Piano to play all 13 pitches from C to C. The upper keys have eyes. Play them on a keyboard with A W S E D F T G Y H U J K. Tap Pads to return to the scale. Boom always keeps the drum pads. Tap **Roll** to edit all 13 pitches independently. Tap a row key to listen, tap a cell to place a note and drag a bead to change pitch. On a small phone, use **High** or **Low** for larger rows, then **All** for the full octave. Up to three pitches can sound together at one step. The main Beats tab still opens Boom’s drums.
 * **The stage** follows the music. Tap a monster for its signature move or tap the moon in the sky to have the band perform together. Watch for ripples under the drums and lights following the melody.
-* **Learn** has 11 songs, slow replay, the *My first beat* tutorial and a five-round **Ear game**. Listen to two notes and choose whether the second went higher or lower. **Paint** auditions your brush. **Songs** has shortcuts to new songs, saved work and demos.
+* **Learn** has 17 songs, slow replay, the *My first beat* tutorial and a five-round **Ear game**. Listen to two notes and choose whether the second went higher or lower. **Paint** auditions your brush. **Songs** has shortcuts to new songs, saved work and demos.
 * **Parent Space** opens by holding the corner moon and star together for three seconds. Mouse and keyboard users can activate either corner and answer the multiplication question.
 
 ## Features
@@ -33,18 +37,28 @@ Choose a world on the title screen, then tap **Let's play!** to unlock sound. Th
 * **Loops**: record, play, stop and undo. Every monster shares one clock, so loops always line up.
 * **Beat Hop**: flip the Lab's keys over into a grid of stepping stones and tap a beat for Boom, one column per beat. The first stone starts the loop from its own beat, every stone is heard exactly on the beat, a swipe paints a row, the *Surprise* wand stamps ready-made grooves, and a magnet tidies any loop onto the beat in one tap. Stones stay finger-sized on every screen (extra drums fold behind a *+N* chip and keep playing). Always one tap away: the *Beats* button in the dock (between Lab and Blocks), the labelled flip button beside the keys, or the *Make a beat* card on the Songs shelf.
 * **My first beat**: a wordless guided tutorial. Boom's stones light up one at a time (big drum on 1 and 5, snappy drum on 3 and 7, tss-tss on every off-beat), a hand points at each one, and the finished beat plays itself with stars and three next steps: add a friend, make it a song, or keep drumming. Start it from the first card on the Songs shelf or in Learn; a new player is offered it by Boom on first launch.
-* **Demo songs**: six ready-made tracks on the Songs shelf (Jungle Drum Parade, Disco Jellyfish, Wiggle Wobble Rocket, Grumble's Tummy Rumble, Skeleton Tiptoe, Cloud Castle). Each has its own speed, mood and lead sound, and starts with its tune in the very first block. Tap one to hear it play in Monster Blocks; changing it makes your own copy, and the original stays on the shelf.
+* **Demo songs**: nine ready-made tracks on the Songs shelf (Jungle Drum Parade, Disco Jellyfish, Wiggle Wobble Rocket, Grumble's Tummy Rumble, Skeleton Tiptoe, Cloud Castle, Mango Tango, Pixel Rally and Firefly Ferry). Each has its own speed, mood and lead sound, and starts with its tune in the very first block. Tap one to hear it play in Monster Blocks; changing it makes your own copy, and the original stays on the shelf.
 * **Monster Blocks**: the song as rows of blocks. Tap, swipe or drag to change it, then play it through: every row's monster sings its own notes, and at the end the band hops, bows and gets a round of applause, with a big *again* button (no words to read).
 * **Tickle time**: poke a monster about five times quickly and it gets the giggles (happy eyes, pink cheeks, bubbles), then laughs in its own voice; tickle it again for a "wheee!" and a bigger laugh. Steady drumming is never mistaken for tickling, and a laugh never ends up in a recording.
 * **Musical sky**: tap the night sky in the Lab to ring twinkly bells (higher up is higher), sweep for a run, and tap the moon for a wink and a big soft bell. Nothing is recorded.
 * **Costume poof**: a new costume arrives in a puff of smoke with its hat dropping on; Chomper visibly chomps every note.
 * **Sound Painting**: draw music. Colour picks the monster, height is pitch, and left-to-right is time.
-* **Learn**: a monster teaches eight classic songs (Hot Cross Buns, Mary Had a Little Lamb, Twinkle Twinkle, Row Row Row Your Boat, Old MacDonald, London Bridge, Ode to Joy, Jingle Bells) and three original exercises (Cloud Ladder, Glow Cave, Rocket Hop). It sings a phrase, then the next key glows and a hand points at it; children play back at their own pace. Wrong keys still make music. *Magic help* (any key plays the right note) is on for Little Monsters. Finish for stars, hear it with the band, or keep it as a song in Monster Blocks. Tap the teacher for a hint (it sings the next note) or a word to hear it; a perfect run earns three stars even with *Magic help* on (help only counts when it fixed a wrong key).
+* **Learn**: a monster teaches eight classic songs (Hot Cross Buns, Mary Had a Little Lamb, Twinkle Twinkle, Row Row Row Your Boat, Old MacDonald, London Bridge, Ode to Joy, Jingle Bells) and nine original exercises (Cloud Ladder, Glow Cave, Rocket Hop, Tick Tock Town, Bubble Bay, Honey Buzz, Kite Chase, Robo Bounce and Treasure Trio). It sings a phrase, then the next key glows and a hand points at it; children play back at their own pace. Wrong keys still make music. *Magic help* (any key plays the right note) is on for Little Monsters. Finish for stars, hear it with the band, or keep it as a song in Monster Blocks. Tap the teacher for a hint (it sings the next note) or a word to hear it; a perfect run earns three stars even with *Magic help* on (help only counts when it fixed a wrong key).
 * **Effect buddies**: Echo (delay), Gloop (reverb), Chomper (crunch) and Wiggle (wobble). Each one is animated on the monster.
 * **Two modes**: *Little Monster* (3–5, all six friends can join the stage) and *Monster Maker* (6–10, adds speed, mood, more pads and effects, redo, solo and names).
 * **My Songs**: a shelf of song pictures. It autosaves; there is never a save dialog.
 * **Parent Space**: hold ☾ and ★ in the corners for 3 s. It has age mode, a volume ceiling, microphone permission, motion, contrast and hint settings, an optional play-time limit, song management, WAV export and privacy information.
-* **Local play** keeps songs and microphone samples in this browser. The app downloads its files on first visit and can then run offline. Save WAV copies of favourite songs in Parent Space before clearing browser data.
+* **Local play** keeps songs and microphone samples in this browser. The app downloads its files on first visit and can then run offline. Make a song backup in Parent Space before clearing browser data.
+
+## Back up and restore songs
+
+Open Parent Space by holding the bottom-left moon and top-right star together for three seconds. Choose **Jump to… → Song backups**. Use the HTTPS app or localhost.
+
+1. Pick one song or all songs, choose whether to include Mimic recordings, then press **Back up → Download backup**. A supported device can also share the file. Save the file somewhere private. Anyone with the file can read the songs and hear any included recordings.
+2. On the destination, use **Restore file** and choose the saved `.monster.json`. Check the titles and choose all songs or just one. Confirm to add new copies to My songs. Originals stay in place. Settings, microphone permissions, lesson stars and undo history stay local.
+3. Open a restored song, check a loop and try editing it. **Save audio** in Parent Space makes a separate WAV for listening.
+
+Files are limited to 24 MB and 256 songs per backup. For larger libraries, save individual songs. Backups include clips, arrangement, instrument presets, effects, painting, benched monsters and referenced voice samples. The file checksum detects accidental changes. Import validates the song format and each recording before writing both storage areas together. Use a trusted file and keep a second copy somewhere safe.
 
 ## Quick start
 
@@ -57,7 +71,7 @@ npm test             # unit tests (Vitest) for the music logic and data model
 npm run build:demo   # single-file demo (all assets inlined, no service worker) → dist-demo/
 ```
 
-Browser checks use Playwright with Chromium:
+Browser checks use Playwright with Chromium. Run the development checks on port 5173. The release check needs a production preview on port 4173.
 
 ```bash
 npx vite --port 5173 &              # dev server (the extended checks import modules from it)
@@ -78,7 +92,9 @@ node scripts/e2e-jam.mjs            # Jam, meter, undo, voice and storage recove
 node scripts/e2e-places.mjs         # Paint, songs, Blocks, slow playback and settings
 node scripts/e2e-sounds.mjs         # the 37 presets, sample safety, keyboard and touch
 node scripts/e2e-storage.mjs        # quota failures, atomic deletion and cancelled sharing
+node scripts/e2e-backup.mjs         # file download, second profile, retry and restore after reload
 node scripts/e2e-piano.mjs          # chromatic keys, chord persistence, playback and drums
+node scripts/e2e-release.mjs        # production preview on 4173, 13 rows, lessons and offline reload
 node scripts/e2e-world.mjs          # live WebGL and baked poses, worlds and key expression
 WEBKIT=1 node scripts/e2e-world.mjs # native WebKit with WebGL 2
 node scripts/soak.mjs               # a minute of looping + tapping: bounded voices, flat memory
@@ -96,6 +112,8 @@ After changing the models, run `node scripts/render-portraits.mjs` with the dev 
 For a file that opens directly from disk, run `npm run build:demo -- dist-demo/monster-synth.html --standalone`. The default build:demo command still writes an embeddable fragment. Use an HTTPS or localhost production build for installation, persistent storage and microphone permissions.
 
 ## Deployment
+
+The public app uses a relative base path. Production builds exclude the development test hook. While the app is playing, a service worker update takes effect on the next launch. The installed edition shows the version and third-party notices at the bottom of Parent Space.
 
 GitHub Actions checks and builds pushes to `claude/focused-turing-b9vd30` and publishes only `dist/` to GitHub Pages. Keep the Pages source set to GitHub Actions. If the default branch changes, update the push filter in `.github/workflows/pages.yml`.
 

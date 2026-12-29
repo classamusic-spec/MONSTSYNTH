@@ -323,7 +323,7 @@ class Studio {
    * yet, by note id. A bead drawn and then dragged to another key before its
    * turn is re-voiced: its first key is never heard.
    */
-  private gridInjected = new Map<string, { voice: Voice | null; when: number; occ: number; step: number }>();
+  private gridInjected = new Map<string, { voice: Voice | null; when: number; occ: number; step: number; piano?: number }>();
   private lastQuietPreview = -Infinity;
   /** This run of the song had something to hear when it started (an empty song never gets a finale). */
   private songHadSound = false;
@@ -713,14 +713,18 @@ class Studio {
     if (roll.clock === 'main' && getState().transport.recording) this.recordAt(roll, e.absBeat);
   }
 
-  /** Did the loop schedule this drum (or key) within the flam window of `at`? */
-  private seqHitNear(channelId: string, step: number, at: number): boolean {
-    const times = this.seqHits.get(`${channelId}:${step}`);
+  /** Keep adjacent semitones independent even when they share the same pad index. */
+  private sequenceKey(channelId: string, step: number, piano?: number) {
+    return `${channelId}:${piano === undefined ? step : 'p' + piano}`;
+  }
+
+  private seqHitNear(channelId: string, step: number, at: number, piano?: number): boolean {
+    const times = this.seqHits.get(this.sequenceKey(channelId, step, piano));
     return !!times && times.some((t) => Math.abs(t - at) < FLAM_WINDOW);
   }
 
-  private noteSeqHit(channelId: string, step: number, when: number) {
-    const key = `${channelId}:${step}`;
+  private noteSeqHit(channelId: string, step: number, when: number, piano?: number) {
+    const key = this.sequenceKey(channelId, step, piano);
     const now = this.ctx?.currentTime ?? 0;
     const times = (this.seqHits.get(key) ?? []).filter((t) => t > now - 0.25);
     times.push(when);
@@ -773,7 +777,7 @@ class Studio {
     // A bead that jumped to another key (or was dragged there) keeps its id.
     const moved = clip.notes.filter((n) => {
       const w = wasById.get(n.id);
-      return !!w && (w.step !== n.step || w.beat !== n.beat);
+      return !!w && (w.step !== n.step || w.piano !== n.piano || w.beat !== n.beat);
     });
     const removed = was.filter((n) => !nowIds.has(n.id));
     if (!hadLoop && clip.notes.length > 0) emitStudioEvent({ type: 'loop-created', trackId });
@@ -822,7 +826,7 @@ class Studio {
       const occ = nextOccurrence(n.beat, L, nowBeat);
       if (!heard || occ >= transport.scheduledUntil - 1e-9) continue;
       const when = transport.timeAt(occ);
-      if (this.seqHitNear(track.id, n.step, when)) continue;
+      if (this.seqHitNear(track.id, n.step, when, n.piano)) continue;
       this.injectGridNote(track, n, occ, when);
     }
     if (!tapped || o.preview === 'none' || !heard || revoiced.has(tapped.id)) return;
@@ -834,15 +838,15 @@ class Studio {
     // A soft taste of the new stone on the next sixteenth (never off the grid).
     const line = nextLine(queuedOld ? Math.max(nowBeat + 0.05, occ + 1e-6) : nowBeat + 0.05, PREVIEW_GRID);
     // The loop already plays this drum (or key) on that line: that note is the preview.
-    if (clip.notes.some((n) => n.step === tapped.step && Math.abs(wrap(n.beat, L) - wrap(line, L)) < 1e-6)) return;
-    const key = `${track.id}:${tapped.step}`;
+    const key = this.sequenceKey(track.id, tapped.step, tapped.piano);
+    if (clip.notes.some((n) => this.sequenceKey(track.id, n.step, n.piano) === key && Math.abs(wrap(n.beat, L) - wrap(line, L)) < 1e-6)) return;
     if (this.lastPreviewLine.get(key) === line) return;
     const when = transport.timeAt(line);
     // That drum (or key) is already queued for that moment (an old pattern's note): it is the preview.
-    if (this.seqHitNear(track.id, tapped.step, when)) return;
+    if (this.seqHitNear(track.id, tapped.step, when, tapped.piano)) return;
     this.lastPreviewLine.set(key, line);
     // Remembered like a loop note, so a stone put on that very line next is not doubled.
-    this.noteSeqHit(track.id, tapped.step, when);
+    this.noteSeqHit(track.id, tapped.step, when, tapped.piano);
     const p = getState().project;
     const vel = tapped.vel * 0.6;
     const durSec = Math.max(0.05, tapped.dur * (60 / p.tempo));
@@ -862,11 +866,11 @@ class Studio {
     }
     // As schedule() plays a loop note, keeping the voice (a bead may still move before it sounds).
     const p = getState().project;
-    this.noteSeqHit(track.id, n.step, when);
+    this.noteSeqHit(track.id, n.step, when, n.piano);
     const durSec = Math.max(0.05, n.dur * (60 / p.tempo));
     const voice = engine.trigger(noteRequest(p, track.monster, track.id, n.step, n), when, durSec);
     this.queueVisual(when, { trackId: track.id, monster: track.monster, step: n.step, piano: n.piano, vel: n.vel, dur: durSec, source: 'loop', noteId: n.id });
-    this.gridInjected.set(n.id, { voice, when, occ, step: n.step });
+    this.gridInjected.set(n.id, { voice, when, occ, step: n.step, piano: n.piano });
   }
 
   /** Re-voice caught-up beads that moved before they sounded. Returns their ids. */
@@ -884,10 +888,10 @@ class Studio {
       this.gridInjected.delete(n.id);
       inj.voice?.kill(now, 0.005);
       this.visuals = this.visuals.filter((q) => !(q.v.noteId === n.id && q.time === inj.when));
-      const old = `${track.id}:${inj.step}`;
+      const old = this.sequenceKey(track.id, inj.step, inj.piano);
       this.seqHits.set(old, (this.seqHits.get(old) ?? []).filter((t) => t !== inj.when));
       out.add(n.id);
-      if (!this.seqHitNear(track.id, n.step, inj.when)) this.injectGridNote(track, n, inj.occ, inj.when);
+      if (!this.seqHitNear(track.id, n.step, inj.when, n.piano)) this.injectGridNote(track, n, inj.occ, inj.when);
     }
     return out;
   }
@@ -1430,7 +1434,7 @@ class Studio {
       });
     }
     // Every loop note is remembered (drums for the flam guard, any key for the grid's catch-up).
-    this.noteSeqHit(e.channelId, e.note.step, when);
+    this.noteSeqHit(e.channelId, e.note.step, when, e.note.piano);
     const spb = 60 / p.tempo;
     const durSec = Math.max(0.05, e.note.dur * spb);
     engine.trigger(noteRequest(p, e.monster, e.channelId, e.note.step, e.note), when, durSec);

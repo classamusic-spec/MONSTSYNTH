@@ -20,6 +20,7 @@ const SAYS: Record<CellState, string> = { off: 'off', one: 'on', double: 'on twi
 export type RegisterCell = (step: number, col: number, el: HTMLDivElement | null) => void;
 
 export interface LaneRowProps {
+  piano?: boolean;
   r: number;
   /** The row's drum pad (or, for a bead lane, its scale step). */
   step: number;

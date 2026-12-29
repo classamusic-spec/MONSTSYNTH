@@ -420,3 +420,12 @@
   .ps-head select { flex: 1; max-width: 130px; }
   .ps-head .btn-primary { max-width: 140px; }
 }
+
+.ps-credits {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  color: #9ceada;
+  text-underline-offset: 3px;
+}
