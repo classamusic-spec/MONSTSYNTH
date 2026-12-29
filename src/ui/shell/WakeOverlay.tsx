@@ -5,6 +5,7 @@ import { studio } from '../../studio/studio';
 import { Icon } from '../icons/Icon';
 import { MonsterArt } from '../monsters/MonsterArt';
 import { Logo } from './Logo';
+import { locations } from './World';
 import { useLookAt } from '../lab/useLookAt';
 
 const lineUp = ['puff', 'boom', 'bloop', 'grumble', 'mimic', 'spark'] as const;
@@ -24,19 +25,41 @@ function WelcomeBand() {
 }
 
 // A single deliberate gesture anywhere on the artwork unlocks Web Audio.
-export function WakeOverlay() {
+export function WakeOverlay({ place, onChange }: { place: number; onChange: (index: number) => void }) {
   const awake = useApp((s) => s.awake);
   const ready = useApp((s) => s.ready);
   if (awake) return null;
   return (
-    <button className="wake" aria-label={ready ? "Let's play! Wake up the monsters" : 'Waking up…'} onClick={() => void studio.wake()}>
-      <Logo tagline={false} />
-      <WelcomeBand />
-      <LiveBand title />
-      <span className="wake-btn">
-        <Icon name="play" />
-        {ready ? "Let's play!" : 'Waking up…'}
-      </span>
-    </button>
+    <>
+      <button className="wake" aria-label={ready ? "Let's play! Wake up the monsters" : 'Waking up…'} onClick={() => void studio.wake()}>
+        <span className="overture" aria-hidden>
+          {[0,1,2,3].map((i) => <i key={i}><Icon name="note" /></i>)}
+        </span>
+        <Logo tagline={false} />
+        <WelcomeBand />
+        <LiveBand title />
+        <span className="wake-btn">
+          <Icon name="play" />
+          {ready ? "Let's play!" : 'Waking up…'}
+        </span>
+      </button>
+      <div className="world-choices" role="group" aria-label="Choose a world">
+        {locations.map(({ id, name }, index) => (
+          <button
+            key={id}
+            type="button"
+            className="world-choice"
+            aria-pressed={index === place}
+            onClick={() => onChange(index)}
+            aria-label={name}
+            title={name}
+          >
+            <i className={`vista-${id}`} aria-hidden />
+            <span>{name}</span>
+            {index === place && <Icon name="check" />}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }

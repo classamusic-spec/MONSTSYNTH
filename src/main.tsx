@@ -20,6 +20,7 @@ import './styles/delight.css';
 import './styles/world.css';
 import './styles/instrument.css';
 import './styles/phone.css';
+import './styles/habitats.css';
 import { App } from './ui/App';
 import { flushSave } from './store/persistence';
 import * as actions from './store/actions';

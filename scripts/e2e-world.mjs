@@ -38,6 +38,13 @@ try {
     };
     await checkRenderer('.wake');
     assert.equal(await page.locator('.performer .portrait-idle').count(), 6);
+    for (const world of ['reef', 'canyon', 'valley']) {
+      const choice = page.locator('.world-choice').filter({ has: page.locator('.vista-' + world) });
+      await choice.click();
+      assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('.app').getAttribute('data-world'), world);
+      assert.ok(!await page.evaluate(() => window.__monster.getState().awake));
+    }
     await page.locator('.wake').click();
     await page.waitForFunction(() => window.__monster.getState().awake);
     await page.evaluate(() => window.__monster.actions.updateSettings({ hints: false }));

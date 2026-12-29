@@ -15,6 +15,7 @@ function actor(svg: SVGSVGElement, kind: MonsterKind, costume: Accessory) {
   return {
     ...model, slot, svg, kind, costume, phase,
     body: svg.querySelector<SVGGElement>('.m-body')!,
+    performer: svg.closest<HTMLElement>('.performer'),
     pod: svg.closest<HTMLElement>('.pod'),
     hat: costume === 'none' ? null : model.root.getObjectByName(costume),
     entry: performance.now(), x: 0, y: 0, noteStart: -Infinity, noteEnd: -Infinity,
@@ -38,12 +39,14 @@ function retire(a: Actor) {
 // Express each instrument's animated SVG coordinates in a single orthographic
 // camera. A drag, pinch, giggle, bounce or layout change consequently moves
 // its actual 3D rig, the shadow, the hit surface and the note sprites together.
-function place(a: Actor, bounds: DOMRect, now: number, reduced: boolean) {
+type Habitat = 'valley' | 'reef' | 'canyon';
+function place(a: Actor, bounds: DOMRect, now: number, reduced: boolean, world: Habitat, title: boolean) {
   const m = a.body.getScreenCTM();
   if (!m) return;
   const cx = m.e + 100 * (m.a + m.c) - bounds.left;
   const cy = bounds.bottom - m.f - 100 * (m.b + m.d);
   const sleeping = a.pod?.dataset.sleeping === 'true';
+  const greeting = title && !reduced && a.performer?.matches(':hover');
   const happy = a.pod?.dataset.tickle !== undefined || (!a.pod && a.svg.dataset.giggling === 'true');
   const time = now * .001 + a.phase;
   const moving = !reduced && !sleeping;
@@ -58,15 +61,20 @@ function place(a: Actor, bounds: DOMRect, now: number, reduced: boolean) {
   );
   a.slot.matrixWorldNeedsUpdate = true;
   const sing = sleeping ? 0 : Math.max(0, Math.min(1, (now - a.noteStart) / 55, (a.noteEnd - now) / 130));
+  // A soft travelling wave of greetings across the title cast. A hovered
+  // performer leans in, but the Lab always follows the actual notes.
+  const welcome = title && moving ? Math.max(0, 1 - Math.abs((now * .001 + 7 - a.phase * .46) % 7 - 1) * 2) : 0;
+  const expression = greeting ? .9 : Math.max(sing, welcome * .75);
   const cycle = time % (3.35 + a.phase * .26);
-  const blink = moving && !sing ? Math.max(0, 1 - Math.abs(cycle - .88) * 9) : 0;
+  const blink = moving && !expression ? Math.max(0, 1 - Math.abs(cycle - .88) * 9) : 0;
   const gaze = a.svg.style;
   a.x += ((moving ? Number(gaze.getPropertyValue('--look-x')) / 6 : 0) - a.x) * .27;
   a.y += ((moving ? -Number(gaze.getPropertyValue('--look-y')) / 5 : 0) - a.y) * .27;
   const turn = (.5 - cx / bounds.width) * (a.pod ? .18 : .38);
-  a.root.rotation.set(.02 - a.y*.067 - sing*.04, turn + wave*.056 + a.x*.105, wave*.024);
+  a.root.rotation.set(.02 - a.y*.067 - sing*.04, turn + wave*.056 + a.x*.105, wave*.024 + (greeting ? .065 : 0));
   a.root.position.y = moving ? (a.kind === 'puff' || a.kind === 'spark' ? .058 : .015) * (wave+1) : 0;
-  a.pose({ time, x: a.x, y: a.y, blink, sing, sleeping, happy, reduced });
+  if (title) a.root.position.y += welcome * .09 + (greeting ? .055 : 0);
+  a.pose({ time, x: a.x, y: a.y, blink, sing: expression, sleeping, happy, reduced, world });
   if (a.hat && moving) {
     const elapsed = Math.min(1, (now - a.entry) / 370);
     a.hat.position.y += .27 * (1 - elapsed) ** 2;
@@ -75,6 +83,7 @@ function place(a: Actor, bounds: DOMRect, now: number, reduced: boolean) {
 
 export function mountBand(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext, title: boolean) {
   const host = canvas.parentElement!;
+  const app = host.closest<HTMLElement>('.app');
   const teacher = host.classList.contains('lesson-teacher');
   const renderer = new WebGLRenderer({ canvas, context: gl, alpha: true });
   const scene = new Scene();
@@ -137,7 +146,8 @@ export function mountBand(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext,
         if (canvas.width !== Math.floor(pixelWidth * ratio) || canvas.height !== Math.floor(pixelHeight * ratio)) {
           renderer.setDrawingBufferSize(pixelWidth, pixelHeight, ratio);
         }
-        for (const a of actors) place(a, bounds, now, reduced);
+        const world = (app?.dataset.world ?? 'valley') as Habitat;
+        for (const a of actors) place(a, bounds, now, reduced, world, title);
         renderer.render(scene, camera);
         if (!host.hasAttribute('data-live')) host.dataset.live = 'true';
         if (import.meta.env.DEV) {

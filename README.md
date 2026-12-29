@@ -11,13 +11,15 @@ A tablet-first creative music toy for children aged about 3–10. It is built fr
 | ![Monster Lab on a phone](docs/images/phone-lab.jpg) | ![Monster Lab on a tablet](docs/images/tablet-lab.jpg) |
 | ![Sound Painting](docs/images/phone-paint.jpg) | ![Monster Blocks](docs/images/tablet-blocks.jpg) |
 
+[Play Monster Synth on GitHub Pages](https://classamusic-spec.github.io/MONSTSYNTH/)
+
 ## Play the new Lab
 
-Tap **Let's play!** to unlock the sound. Choose a performer or use 1–6. Play a chord with A S D F G H J K, or slide up or down a held key to shape the tone. Drag across the row to play a run. The starting tone is recorded with each note. Movement during the note is live.
+Choose a world on the title screen, then tap **Let's play!** to unlock sound. The app remembers your last world on this device when storage is available. Choose a performer or use 1–6. Play a chord with A S D F G H J K, or slide up or down a held key to shape the tone. Drag across the row to play a run. The starting tone is recorded with each note. Movement during the note is live.
 
 * **Jam** adds drums and bass from the groove collection to available empty parts, leaving your selected monster free to play. Use Undo to take the backing out in one step.
 * **The planet button** moves the stage between Echo Valley, Bubble Reef and Crystal Canyon. **The speaker** toggles sound within the parent-set ceiling.
-* **The sound panel** cycles the selected monster's patches. The buttons beside it change effects. Tap a loop badge to let a performer sleep.
+* **The sound panel** cycles the selected monster's patches. The arrow opens its sound gallery. Tap any costume to audition that sound and choose Done to keep playing. Holding the hat or pressing Alt+Down also opens the gallery. The small monster buttons change effects. Tap a loop badge to let a performer sleep.
 * **Learn** has slow replay. **Paint** auditions your brush. **Songs** has shortcuts to new songs, saved work and demos.
 * **Parent Space** opens by holding the corner moon and star together for three seconds. Mouse and keyboard users can activate either corner and answer the multiplication question.
 
@@ -72,6 +74,7 @@ node scripts/touch-check.mjs        # real touch events, first-tap audio unlock,
 node scripts/audio-levels.mjs       # offline-render every preset, report peak/RMS, worst-case mix
 node scripts/e2e-jam.mjs            # Jam, meter, undo, voice and storage recovery
 node scripts/e2e-places.mjs         # Paint, songs, Blocks, slow playback and settings
+node scripts/e2e-sounds.mjs         # the 25 presets, sample safety, keyboard and touch
 node scripts/e2e-world.mjs          # live WebGL and baked poses, worlds and key expression
 WEBKIT=1 node scripts/e2e-world.mjs # native WebKit with WebGL 2
 node scripts/soak.mjs               # a minute of looping + tapping: bounded voices, flat memory
@@ -82,11 +85,15 @@ On iPad or Android: open the dev or preview URL in Safari/Chrome, then *Add to H
 
 ## Character art and distribution
 
-The splash, Lab and lesson teacher each use one shared canvas when active. The models and shaders are in `src/ui/monsters/sculpt`. DOM controls own the touches. `renderBand.ts` places the models using the same transforms, and drives singing from the studio note bus. If WebGL 2 is unavailable, lost or limited to slow software rendering, the app animates four local poses per character. Shelf art also uses these poses.
+The splash, Lab and lesson teacher each use one shared canvas when active. The models and shaders are in `src/ui/monsters/sculpt`. DOM controls own the touches. `renderBand.ts` places the models using the same transforms, and drives singing from the studio note bus. If WebGL 2 is unavailable, lost or limited to slow software rendering, the app animates four local poses per character. Shelf art also uses these poses. The picker uses smaller renders of the costumed rigs in idle and singing poses. CSS lights and animated visitors share the palette of the three shader environments.
 
 After changing the models, run `node scripts/render-portraits.mjs` with the dev server at its default address, followed by `node scripts/icons.mjs`. Inspect the cast with and without acceleration. Keep the generated WebP and icon files under version control for offline use.
 
 For a file that opens directly from disk, run `npm run build:demo -- dist-demo/monster-synth.html --standalone`. The default build:demo command still writes an embeddable fragment. Use an HTTPS or localhost production build for installation, persistent storage and microphone permissions.
+
+## Deployment
+
+GitHub Actions checks and builds pushes to `claude/focused-turing-b9vd30` and publishes only `dist/` to GitHub Pages. Keep the Pages source set to GitHub Actions. If the default branch changes, update the push filter in `.github/workflows/pages.yml`.
 
 ## Architecture in one picture
 

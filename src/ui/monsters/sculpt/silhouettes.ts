@@ -1,4 +1,4 @@
-import type { Group, ShaderMaterial } from 'three';
+import { Vector3, type Vector4, type Group, type ShaderMaterial } from 'three';
 import type { Accessory } from '../../../model/monsters';
 import type { MonsterKind } from '../../../model/types';
 import { Part, gold, icing, sides, type Dye, type XYZ } from './clay';
@@ -12,6 +12,8 @@ export interface Rig {
   coat: Dye;
   material: ShaderMaterial;
   d: Design;
+  palms: Vector4;
+  wrist: () => { paint: ShaderMaterial; turn: (angle: number) => void };
   extras: Part;
 }
 
@@ -128,7 +130,7 @@ function grumble({ extras }: Rig) {
     extras.oval(lime, [0.674 * Math.sin(angle), 0.666 * Math.cos(angle) - 0.132, -0.014], [0.166, high, 0.147], [0, 0, -angle], 18);
   }
   for (const s of sides) {
-    extras.oval(['368b3e', '0c693c', 0.0], [s * 0.069, -0.177, 0.599], [0.023, 0.038, 0.014], [0, 0, -s * 0.298]);
+    extras.oval(['368b3e', '0c693c', 0.0], [s * 0.069, -0.177, 0.606], [0.023, 0.038, 0.014], [0, 0, -s * 0.298]);
   }
 }
 
@@ -149,15 +151,8 @@ function spark({ extras, root, material }: Rig): Gesture {
     });
 }
 
-function puff({ root, extras, material, coat }: Rig): Gesture {
+function puff({ root, material }: Rig): Gesture {
   const cloud = new Part();
-  for (const s of sides) {
-    extras
-      .ball(coat, [s * 0.443, 0.166, 0.036], 0.323, 20)
-      .ball(coat, [s * 0.633, -0.148, 0.103], 0.312, 20)
-      .ball(coat, [s * 0.367, -0.328, 0.062], 0.292, 18)
-      .ball(coat, [s * 0.193, -0.413, 0.018], 0.227, 18);
-  }
   const froth: Dye = ['fefbff', 'b583ff', 0.164];
   cloud
     .ball(froth, [0, -0.113, 0.115], 0.334, 24)
@@ -185,7 +180,7 @@ function mimic({ root, extras, material, coat, accessory }: Rig): Gesture {
     const ear = new Part();
     ear
       .oval(coat, [s * 0.19, 0.137, 0], [0.321, 0.391, 0.212], [0, 0, -s * 0.59], 24)
-      .oval(inner, [s * 0.191, 0.131, 0.118], [0.255, 0.32, 0.131], [0, 0, -s * 0.59], 24)
+      .oval(inner, [s * 0.191, 0.131, 0.118], [0.255, 0.32, 0.11], [0, 0, -s * 0.59], 24)
       .ring(coat, [s * 0.19, 0.133, 0.143], 0.236, 0.297, 0.056, [0, 0, -s * 0.59])
       .sweep(
         ['f76599', 'bd1472', 0.118],
@@ -200,7 +195,18 @@ function mimic({ root, extras, material, coat, accessory }: Rig): Gesture {
         [0.019, 0.03, 0.026, 0.021, 0.013, 0.007],
         24,
       );
-    return ear.join(root, material, 'ear', [s * 0.426, 0.248, -0.039]);
+    // Darken the basin below the raised shell, fading toward the inner curl.
+    const shell = ear.join(root, material, 'ear', [s * 0.426, 0.248, -0.039]);
+    const { lightDye, darkDye, position } = shell.geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      if (lightDye.getY(i) < 0.8) continue;
+      const shade = Math.max(0, 0.221 - position.getZ(i));
+      for (const dye of [lightDye, darkDye]) {
+        dye.setY(i, dye.getY(i) * (1 - shade * 3.43));
+        dye.setZ(i, dye.getZ(i) * (1 - shade * 2.14));
+      }
+    }
+    return shell;
   });
   if (accessory === 'none')
     extras.sweep(
@@ -246,15 +252,17 @@ const shoulders: Record<Exclude<MonsterKind, 'spark'>, XYZ> = {
   bloop: [0.515, -0.241, 0.105],
   boom: [0.569, -0.273, 0.269],
   grumble: [0.615, -0.227, 0.194],
-  puff: [0.547, -0.25, 0.322],
+  puff: [0.468, -0.234, 0.264],
   mimic: [0.501, -0.25, 0.096],
 };
 
-export function hands({ kind, root, material, coat }: Rig): Gesture | undefined {
+export function hands({ kind, root, wrist, palms, coat }: Rig): Gesture | undefined {
   if (kind === 'spark') return;
   const [x, y, z] = shoulders[kind];
-  const size = kind === 'puff' ? 0.75 : 0.9;
+  const size = kind === 'puff' ? 0.789 : kind === 'grumble' ? 0.858 : 0.896;
+  const center = new Vector3();
   const arms = sides.map((s) => {
+    const { paint, turn } = wrist();
     const palm = new Part();
     palm
       .sweep(
@@ -263,29 +271,48 @@ export function hands({ kind, root, material, coat }: Rig): Gesture | undefined 
           [-0.075, 0, -0.039],
           [0.032, 0, 0.019],
           [0.131, -0.035, 0.085],
-          [0.24, 0.029, 0.147],
-          [0.289, 0.102, 0.168],
+          [0.224, 0.029, 0.147],
+          [0.259, 0.102, 0.168],
         ],
-        [0.0, 0.079, 0.107, 0.097, 0.103, 0.064],
+        [0.0, 0.079, 0.105, 0.094, 0.089, 0.064],
         14,
         12,
       )
-      .oval(coat, [0.269, 0.099, 0.169], [0.113, 0.117, 0.088], [0, 0, -0.298])
-      .oval(coat, [0.186, 0.129, 0.217], [0.051, 0.089, 0.048], [0.12, -0.138, 0.685], 12);
+      .oval(coat, [0.255, 0.099, 0.169], [0.114, 0.117, 0.082], [0, 0, -0.236])
+      .oval(coat, [0.164, 0.125, 0.196], [0.052, 0.085, 0.049], [0.1, -0.14, 0.768], 12);
     for (const i of [-1, 0, 1]) {
-      palm.oval(coat, [0.283 + i * 0.061, 0.187 - 0.022 * Math.abs(i), 0.173], [0.043, 0.078, 0.055], [0, 0, -0.288 - 0.275 * i], 10);
+      const h = (i === 0 ? 0.217 : 0.191) - i * 0.008;
+      palm.oval(coat, [0.265 + i * 0.073, h, 0.169], [0.046, 0.084, 0.054], [0.077, 0, -0.136 - 0.336 * i], 10);
     }
-    const arm = palm.join(root, material, 'arm', [s * x, y, z]);
+    if (kind === 'mimic' || kind === 'boom') {
+      const pad: Dye = kind === 'mimic' ? ['ffcbda', 'ff68aa', 0.212] : ['ffe0aa', 'f78b32', 0.138];
+      palm.oval(pad, [0.25, 0.101, 0.233], [0.069, 0.059, 0.027], [0, 0, 0], 10);
+    }
+    const arm = palm.join(root, paint, 'arm', [s * x, y, z]);
     arm.scale.set(size * s, size, size);
-    return arm;
+    arm.rotation.order = 'ZXY';
+    return { arm, turn };
   });
   return (p, t) =>
-    arms.forEach((arm, i) => {
-      const base = kind === 'grumble' ? -1.217 : kind === 'boom' ? -0.672 : kind === 'mimic' ? -0.073 : i === 0 ? -0.671 : 0.182;
-      const sway = 0.105 * Math.sin(t * 2.573 + i * 2.15);
-      const lift = p.happy ? 0.637 : p.sing * (kind === 'boom' ? 0.805 : 0.433);
-      arm.rotation.z = sides[i] * (p.sleeping ? -1.27 : base + sway + lift);
-      arm.rotation.y = -sides[i] * (kind === 'grumble' || kind === 'boom' ? 0.487 : 0.121);
+    arms.forEach(({ arm, turn }, i) => {
+      const s = sides[i];
+      const sleepy = kind === 'grumble';
+      const drummer = kind === 'boom';
+      const high = i === 1 && !drummer && !sleepy;
+      const base = sleepy ? -1.269 : drummer ? -1.017 : high ? 0.393 : -1.133;
+      const sway = Math.sin(t * 2.573 + i * 2.15);
+      const accent = Math.sin(t * (drummer ? 13.9 : 8.78) + i * Math.PI);
+      const beat = p.sing * (1 + 0.18 * accent);
+      const rise = p.happy ? (high ? 0.594 : 1.348) : beat * (sleepy ? 0.648 : drummer ? 1.399 : high ? 0.305 : 1.202);
+      const wave = high && !p.reduced ? Math.sin(t * 8.73) * Math.max(0, Math.cos(1.59 * t)) ** 2 : 0;
+      const angle = p.sleeping ? -1.584 : base + 0.095 * sway + rise + wave * 0.14;
+      arm.rotation.z = s * angle;
+      arm.rotation.y = -s * (p.sleeping ? 0.467 : sleepy ? 0.319 : 0.057 + 0.086 * sway);
+      arm.rotation.x = p.sleeping ? 0 : 0.1 * sway + (drummer ? 0.318 : 0.113) * p.sing * accent;
+      center.set(0.243, 0.087, 0.16).multiply(arm.scale).applyQuaternion(arm.quaternion).add(arm.position);
+      palms.setComponent(i * 2, center.x).setComponent(i * 2 + 1, center.y);
+      const relaxed = !high && !drummer && !sleepy && !p.happy ? 0.504 * (1 - p.sing) : 0;
+      turn(p.sleeping ? -0.652 : -angle * 0.43 + 0.096 * sway + wave * 0.372 - beat * 0.106 - relaxed);
     });
 }
 
@@ -298,14 +325,21 @@ export function feet({ kind, root, material, coat }: Rig): Gesture | undefined {
       for (const i of [-1, 0, 1]) {
         toe.oval(icing, [i * 0.087, -0.012, 0.232 - Math.abs(i) * 0.015], [0.044, 0.038, 0.061], [0, 0, 0], 10);
       }
+    } else {
+      const toepad: Dye = kind === 'mimic' ? ['ffbee3', 'd22a8b', 0.29] : ['ffc546', 'dc4006', 0.117];
+      for (const i of [-1, 0, 1]) {
+        toe.oval(toepad, [i * 0.091, 0.027, 0.191 - 0.021 * Math.abs(i)], [0.061, 0.067, 0.058], [0, 0, -i * 0.12], 10);
+      }
     }
     return toe.join(root, material, 'foot', [s * (big ? 0.342 : 0.248), -0.736, 0.233]);
   });
   return (p, t) =>
     pads.forEach((foot, i) => {
-      const stomp = Math.max(0, Math.sin(t * 13.9) * sides[i]) * p.sing;
-      foot.position.y = -0.743 + (big ? 0.046 : 0.08) * stomp;
-      foot.position.z = (big ? 0.311 : 0.246) + 0.075 * stomp;
-      foot.rotation.x = -0.332 * stomp;
+      const stomp = Math.max(0, Math.sin(t * (big ? 7.2 : 13.9)) * sides[i]) * p.sing;
+      const kick = p.happy && !p.reduced ? 0.5 + 0.5 * Math.sin(t * 9.2 + i * Math.PI) : stomp;
+      foot.position.y = -0.743 + (big ? 0.046 : 0.08) * kick;
+      foot.position.z = (big ? 0.311 : 0.246) + 0.075 * kick;
+      foot.rotation.x = -0.332 * kick;
+      foot.rotation.z = -sides[i] * 0.215 * kick;
     });
 }

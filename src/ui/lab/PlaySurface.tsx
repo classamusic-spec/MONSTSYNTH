@@ -11,6 +11,7 @@ import { DRUM_COLORS, DrumIcon, KeyGlyph, KeyName } from './glyphs';
 import { getSize } from './expression';
 import { SurfaceSide } from './SurfaceSide';
 import { VoiceButton } from './VoiceButton';
+import './playableKeys.css';
 
 // The eight big keys (or drum pads) for the monster in the spotlight.
 // One container handles every finger, so kids can play chords with several
@@ -77,6 +78,14 @@ function keyTone(rect: DOMRect | null, y: number) {
 interface Finger {
   key: number;
   liveId: number;
+  indicator: HTMLSpanElement;
+}
+
+// Each finger gets its own pair of lights, even when a chord slides onto
+// one key. Track the actual tone, including its neutral band in the middle.
+// No layout reads or component renders during a vertical slide.
+function indicateTone(indicator: HTMLSpanElement, tone: number) {
+  indicator.style.transform = `translateY(${-50 * tone}%)`;
 }
 
 export function PlaySurface({ track }: { track: Track }) {
@@ -128,8 +137,14 @@ export function PlaySurface({ track }: { track: Track }) {
     rect.current = keysRef.current?.getBoundingClientRect() ?? null;
     const k = keyAt(e.clientX);
     // The touch's own timestamp: recording measures from when the finger landed.
-    const liveId = studio.press(track.id, k, { vel: velocity(e), tone: keyTone(rect.current, e.clientY), size: getSize(track.id) }, { at: e.timeStamp });
-    fingers.current.set(e.pointerId, { key: k, liveId });
+    const tone = keyTone(rect.current, e.clientY);
+    const liveId = studio.press(track.id, k, { vel: velocity(e), tone, size: getSize(track.id) }, { at: e.timeStamp });
+    const indicator = document.createElement('span');
+    indicator.className = 'key-tone';
+    indicator.setAttribute('aria-hidden', 'true');
+    indicateTone(indicator, tone);
+    keyEls.current[k]?.append(indicator);
+    fingers.current.set(e.pointerId, { key: k, liveId, indicator });
     setDown(k, 1, e);
   };
 
@@ -138,6 +153,7 @@ export function PlaySurface({ track }: { track: Track }) {
     if (!f) return;
     const k = keyAt(e.clientX);
     const tone = keyTone(rect.current, e.clientY);
+    indicateTone(f.indicator, tone);
     if (k === f.key) {
       studio.move(f.liveId, { tone });
       return;
@@ -146,7 +162,9 @@ export function PlaySurface({ track }: { track: Track }) {
     studio.release(f.liveId, e.timeStamp);
     setDown(f.key, -1);
     const liveId = studio.press(track.id, k, { vel: velocity(e) * 0.92, tone, size: getSize(track.id) }, { at: e.timeStamp });
-    fingers.current.set(e.pointerId, { key: k, liveId });
+    keyEls.current[k]?.append(f.indicator);
+    f.key = k;
+    f.liveId = liveId;
     setDown(k, 1, e);
   };
 
@@ -154,6 +172,7 @@ export function PlaySurface({ track }: { track: Track }) {
     const f = fingers.current.get(e.pointerId);
     if (!f) return;
     fingers.current.delete(e.pointerId);
+    f.indicator.remove();
     studio.release(f.liveId, e.timeStamp);
     setDown(f.key, -1);
   };
@@ -162,7 +181,10 @@ export function PlaySurface({ track }: { track: Track }) {
   useEffect(() => {
     const map = fingers.current;
     return () => {
-      for (const f of map.values()) studio.release(f.liveId);
+      for (const f of map.values()) {
+        f.indicator.remove();
+        studio.release(f.liveId);
+      }
       map.clear();
       downCount.current = [];
     };
@@ -229,6 +251,7 @@ export function PlaySurface({ track }: { track: Track }) {
               if (el) glow(el, 160, 'down');
             }}
           >
+            <span className="key-lamp" aria-hidden />
             {drums ? <DrumIcon pad={i} /> : <KeyGlyph glyph={info.glyph} index={i} count={count} />}
             {showNames && <KeyName name={names[i]} style={style} />}
             {drumWords && (

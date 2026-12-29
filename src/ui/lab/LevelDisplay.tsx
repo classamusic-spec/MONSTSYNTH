@@ -7,8 +7,23 @@ import { useReducedMotion } from '../hooks/useCaps';
 // the audio clock keeps this work off the critical path of playing a key.
 export function LevelDisplay() {
   const meter = useRef<SVGPolylineElement>(null);
+  const ticks = useRef<HTMLDivElement>(null);
+  const beats = useApp((s) => s.project.loopBeats);
   const tempo = useApp((s) => s.project.tempo);
   const reduced = useReducedMotion();
+  // Keep the beat position legible through silence and rests without
+  // rerendering the panel or adding a second clock.
+  useEffect(() => {
+    let previous = -1;
+    return onFrame(({ playing, beat }) => {
+      const current = playing && beat >= 0 ? Math.floor(beat) % beats : -1;
+      const row = ticks.current;
+      if (!row || current === previous) return;
+      row.children[previous]?.removeAttribute('data-now');
+      row.children[current]?.setAttribute('data-now', '');
+      previous = current;
+    });
+  }, [beats]);
   useEffect(() => {
     const clearTrace = () => meter.current?.setAttribute('points', '0,20 117,20');
     clearTrace();
@@ -42,6 +57,9 @@ export function LevelDisplay() {
   }, [reduced]);
   return (
     <div className="level-display">
+      <div key={beats} ref={ticks} className="beat-markers" aria-hidden>
+        {Array.from({ length: beats }, (_, i) => <i key={i} />)}
+      </div>
       <svg aria-hidden viewBox="0 0 117 40" preserveAspectRatio="none">
         <polyline ref={meter} points="0,20 117,20" fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="2" />
       </svg>

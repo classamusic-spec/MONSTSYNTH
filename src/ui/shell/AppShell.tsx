@@ -19,12 +19,13 @@ import { Finale } from './Finale';
 import { NavDock } from './NavDock';
 import { ParentGate } from './ParentGate';
 import { RestTime } from './RestTime';
-import { World } from './World';
+import { initialPlace, locations, rememberPlace, World } from './World';
 import { TransportRail } from './TransportRail';
 import { WakeOverlay } from './WakeOverlay';
 
 export function AppShell() {
-  const [place, setPlace] = useState(0);
+  const [place, setPlace] = useState(initialPlace);
+  useEffect(() => rememberPlace(place), [place]);
   const screen = useApp((s) => s.screen);
   const mode = useApp((s) => s.settings.ageMode);
   const contrast = useApp((s) => s.settings.highContrast);
@@ -67,6 +68,7 @@ export function AppShell() {
   return (
     <div
       className="app"
+      data-world={locations[place].id}
       data-screen={screen}
       data-mode={mode}
       data-awake={awake}
@@ -99,7 +101,7 @@ export function AppShell() {
         <ParentGate />
         {overlay === 'parent' && <ParentSpace />}
       </div>
-      <WakeOverlay />
+      <WakeOverlay place={place} onChange={setPlace} />
     </div>
   );
 }

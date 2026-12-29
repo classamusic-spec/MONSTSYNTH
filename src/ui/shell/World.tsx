@@ -2,13 +2,32 @@ import { useRef } from 'react';
 import { updateSettings } from '../../store/actions';
 import { useApp } from '../../store/store';
 import { Icon } from '../icons/Icon';
+import { Wildlife } from './Wildlife';
 import { say } from './bubbles';
 
-const locations = [
+export const locations = [
   { id: 'valley', name: 'Echo Valley' },
   { id: 'reef', name: 'Bubble Reef' },
   { id: 'canyon', name: 'Crystal Canyon' },
-];
+] as const;
+
+const storageKey = 'monster-synth.world';
+export function initialPlace() {
+  try {
+    const saved = localStorage.getItem(storageKey);
+    return Math.max(0, locations.findIndex(({ id }) => id === saved));
+  } catch {
+    return 0;
+  }
+}
+
+export function rememberPlace(place: number) {
+  try {
+    localStorage.setItem(storageKey, locations[place].id);
+  } catch {
+    // Private sessions can still travel between worlds.
+  }
+}
 
 export function WorldControls({ place, onChange }: { place: number; onChange: (place: number) => void }) {
   const volume = useApp((s) => s.settings.volume);
@@ -19,7 +38,7 @@ export function WorldControls({ place, onChange }: { place: number; onChange: (p
       <button
         className="change-world"
         title={`Visit ${locations[next].name}`}
-        aria-label={`Change world. Now in ${locations[place].name}. Visit ${locations[next].name}`}
+        aria-label={`${locations[place].name}. Change world to ${locations[next].name}`}
         onClick={() => {
           onChange(next);
           say({ icon: 'stars', text: locations[next].name, chirp: null });
@@ -31,6 +50,7 @@ export function WorldControls({ place, onChange }: { place: number; onChange: (p
           <ellipse cx="16" cy="16" rx="16" ry="4" fill="none" stroke="currentColor" strokeWidth="2.4" transform="rotate(-25 16 16)" />
           <path d="m26 1 1.2 3.1L30 5.3l-2.8 1L26 9l-1.1-2.7L22 5.2l2.9-1Z" />
         </svg>
+        <span className="place-name">{locations[place].name}</span>
       </button>
       <button className="volume-toggle" title={volume ? 'Mute' : 'Sound on'} aria-label={volume ? 'Mute' : 'Sound on'}
         onClick={() => {
@@ -48,6 +68,7 @@ export function World({ place }: { place: number }) {
   return (
     <div className="world" aria-hidden>
       {locations.map(({ id }, index) => <div className={`vista vista-${id}`} data-active={index === place} key={id} />)}
+      <Wildlife key={place} world={locations[place].id} />
       <div className="fireflies">
         {Array.from({ length: 24 }, (_, i) => (
           <i key={i} style={{ left: `${(i * 23.6 + 2) % 100}%`, top: `${12 + (i * 13.4) % 75}%`, animationDelay: `${-i * 1.47}s` }} />

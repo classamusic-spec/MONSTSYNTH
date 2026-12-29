@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cycleFx, cyclePreset } from '../../model/edits';
 import { FX_BUDDIES, fxStepIndex, MONSTERS, presetInfo } from '../../model/monsters';
 import type { Track } from '../../model/types';
@@ -7,6 +7,9 @@ import { studio } from '../../studio/studio';
 import { useCaps } from '../hooks/useCaps';
 import { FxBuddy } from '../monsters/FxBuddy';
 import { Icon } from '../icons/Icon';
+import { say } from '../shell/bubbles';
+import { SoundPicker } from './SoundPicker';
+import '../../styles/sounds.css';
 
 // The spotlight monster's toys: a costume (= a new sound) and its effect
 // buddies. Each buddy has three friendly levels: asleep, a little, a lot.
@@ -26,21 +29,81 @@ export function PodTools({ track, className = 'pod-tools', lead, tail, data }: P
   const caps = useCaps();
   const info = MONSTERS[track.monster];
   const preset = presetInfo(track.monster, track.preset);
+  const [picker, setPicker] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const held = useRef(false);
+  const cancelHold = () => clearTimeout(timer.current);
+  useEffect(() => cancelHold, [track.id]);
+
+  const canListen = () => {
+    if (!studio.micBusy) return true;
+    say({ text: 'Finish your sound first!', icon: 'mic', monster: 'mimic', chirp: null });
+    return false;
+  };
+  const open = () => {
+    if (canListen()) setPicker(true);
+  };
+
+  // A tap still swaps costumes. Hold opens the gallery even on the tiny
+  // landscape rail, where there's only room for the hat.
+  const costume = (
+    <button
+      type="button"
+      className="tool-btn tool-costume"
+      aria-label={`${info.name} ${preset.name}. Change sound`}
+      aria-description="Hold or press Alt and Down Arrow to choose a sound."
+      aria-keyshortcuts="Alt+ArrowDown"
+      title="Change sound · Hold to see all sounds"
+      onPointerDown={(e) => {
+        if (e.button !== 0 || !e.isPrimary) return;
+        held.current = false;
+        cancelHold();
+        timer.current = setTimeout(() => {
+          held.current = true;
+          open();
+        }, 500);
+      }}
+      onPointerUp={cancelHold}
+      onPointerCancel={cancelHold}
+      onPointerLeave={cancelHold}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowDown' && e.altKey) {
+          e.preventDefault();
+          open();
+        }
+      }}
+      onClick={(e) => {
+        if ((held.current && e.detail !== 0) || !canListen()) return;
+        commit((p) => cyclePreset(p, track.id));
+        studio.preview(track.id);
+      }}
+    >
+      <Icon name="hat" />
+      <span className="patch-name"><small>{info.name}</small> {preset.name}</span>
+    </button>
+  );
   return (
     <div className={className} data-monster={track.monster} role="group" aria-label={`${info.name}'s sound toys`} {...data}>
       {lead}
-      <button
-        className="tool-btn tool-costume"
-        aria-label={`${info.name} ${preset.name}. Change sound`}
-        onClick={() => {
-          commit((p) => cyclePreset(p, track.id));
-          setTimeout(() => studio.preview(track.id), 30);
-        }}
-      >
-        <Icon name="hat" />
-        <span className="patch-name"><small>{info.name}</small> {preset.name}</span>
-        <Icon name="again" className="patch-cycle" />
-      </button>
+      {className.includes('stage-tools') ? (
+        <div className="sound-control">
+          {costume}
+          <button
+            type="button"
+            className="patch-open"
+            title={`Choose ${info.name}’s sound`}
+            aria-label={`Choose ${info.name}’s sound`}
+            aria-haspopup="dialog"
+            aria-expanded={picker}
+            onClick={open}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="m5 9 7 7 7-7" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
+      ) : costume}
+      {picker && <SoundPicker track={track} onDone={() => setPicker(false)} />}
       {caps.fx.map((fx) => {
         const level = fxStepIndex(track.fx[fx]);
         return (

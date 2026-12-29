@@ -98,6 +98,12 @@ export const MonsterPod = memo(function MonsterPod({ track, selected }: { track:
         if (!reactOpts.current.reduced && !liteVisuals()) {
           const light = rootRef.current.querySelector('.footlight');
           light?.getAnimations().forEach((glow) => glow.cancel());
+          const ring = rootRef.current.querySelector('.riser i');
+          ring?.getAnimations().forEach((a) => a.cancel());
+          ring?.animate(
+            [{ scale: '1', opacity: .85 }, { scale: '1.22 1.52', opacity: 0 }],
+            { duration: 440, easing: 'ease-out' },
+          );
           light?.animate([{ opacity: .92 }, { opacity: 0 }], {
             duration: Math.min(680, 240 + v.dur * 340), easing: 'ease-out',
           });
@@ -344,6 +350,7 @@ export const MonsterPod = memo(function MonsterPod({ track, selected }: { track:
       >
         <span className="footlight" aria-hidden />
         <div className="goo" />
+        <span className="riser" aria-hidden><i /></span>
         <div className="monster-wrap" ref={wrapRef}>
           <div className="squish" ref={squishRef}>
             <MonsterArt instrument kind={track.monster} accessory={preset.accessory} echoes={track.fx.echo > 0} />

@@ -1,0 +1,220 @@
+/* Two separate targets. The hat cycles quickly, the arrow opens the gallery. */
+.console .sound-control {
+  display: flex;
+  flex: none;
+  color: var(--c-light);
+}
+.console .sound-control .tool-costume {
+  border-radius: 17px 0 0 17px;
+  border-right: none;
+  padding-right: clamp(8px, 1vw, 16px);
+  min-width: 42px;
+}
+.patch-open {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: clamp(42px, 5.2vmin, 54px);
+  border: 2px solid color-mix(in srgb, var(--c) 75%, white);
+  border-left-width: 1px;
+  border-radius: 0 17px 17px 0;
+  background: linear-gradient(color-mix(in srgb, var(--c-dark) 55%, #48478d), #211c49);
+  box-shadow: inset 0 3px #ffffff26, 0 3px #ffffff12;
+}
+.patch-open svg { width: 59%; }
+.patch-open:active { box-shadow: inset 0 4px 8px #161233; }
+.sound-control > button:focus-visible { z-index: 1; }
+@media (max-width: 1000px) {
+  .console .sound-control .tool-costume { padding-inline: 8px; }
+  .console .sound-control .patch-name { max-width: 7em; white-space: normal; line-height: 1.03; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  .console .sound-control .tool-costume { padding-inline: 5px; min-width: var(--dial); }
+  .patch-open { width: min(42px, var(--dial)); }
+}
+/* Leave space for the longest sound name, even in Maker with four effects. */
+@media (min-width: 601px) and (max-width: 1239px) and (min-height: 560px),
+       (min-width: 1240px) and (max-width: 1366px) and (max-aspect-ratio: 3/2) {
+  .app[data-mode='maker'] .console {
+    --dial: clamp(43px, min(5.05vw, 6.5vmin), 64px);
+    gap: 10px;
+  }
+  .app[data-mode='maker'] .console .stage-tools { gap: clamp(6px, .82vw, 11px); }
+  .app[data-mode='maker'] .console .sound-control .patch-name {
+    min-width: 0;
+    max-width: 6.4em;
+    white-space: normal;
+    line-height: 1;
+  }
+}
+@media (min-width: 601px) and (max-width: 1080px) and (min-height: 560px) {
+  .app[data-mode='maker'] .console .transport,
+  .app[data-mode='maker'] .console .transport-row { gap: 8px; }
+}
+@media (min-width: 601px) and (max-width: 666px) and (min-height: 560px) {
+  .app[data-mode='maker'] .console { gap: 5px; padding-inline: 4px; }
+  .app[data-mode='maker'] .console .stage-tools { gap: 4px; }
+}
+@media (orientation: portrait) and (max-width: 489px) {
+  .app[data-mode] .console .jam-button span { display: none; }
+  .app[data-mode] .console .jam-button { padding: 0; }
+  .app[data-mode='little'] .console .sound-control .patch-name small { display: none; }
+}
+@media (orientation: portrait) and (max-width: 369px) {
+  .app[data-mode='little'] .console .sound-control .patch-name { display: none; }
+  .app[data-mode='maker'] .console .stage-tools { gap: 4px; }
+}
+@media (orientation: portrait) and (max-width: 345px) {
+  .app[data-mode='maker'] .console .stage-tools .tool-btn[data-level] { width: 36px; height: 36px; }
+  .app[data-mode] .console .jam-button svg { display: block; }
+}
+@media (orientation: portrait) and (max-width: 319px) {
+  .app[data-mode='maker'] .console .patch-open { display: none; }
+  .app[data-mode='maker'] .console .tool-costume { border-radius: 14px; border-right: 2px solid; }
+}
+
+/* A little theatre for each costume. Native dialog keeps the rest of the
+   instrument inert, including the shortcut buttons behind the scrim. */
+.sound-picker {
+  --inset: clamp(12px, 2.7vmin, 28px);
+  color: white;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-l);
+  background: none;
+  width: min(1060px, 95vw - var(--safe-r) - var(--safe-l));
+  max-width: none;
+  max-height: calc(94dvh - var(--safe-t) - var(--safe-b));
+  box-shadow: 0 6px #0d0930, 0 24px 60px #01011dc9;
+}
+.sound-picker::backdrop { background: #060626ad; backdrop-filter: blur(5px); }
+.sound-stage {
+  padding: var(--inset) var(--inset) calc(var(--inset) + 6px);
+  background: radial-gradient(ellipse at 20% 0%, #6058b8, transparent 63%),
+    linear-gradient(160deg, #393280, #211d53 56%, #17153d);
+  border: 2px solid #a6a8ee;
+  box-shadow: inset 0 3px 1px #e3dcff45;
+  border-radius: inherit;
+}
+.sound-stage header, .sound-done {
+  display: flex;
+  align-items: center;
+}
+.sound-stage header {
+  justify-content: space-between;
+  margin: 0 1% var(--inset);
+}
+.sound-stage h2 {
+  font-size: clamp(23px, 4.4vmin, 42px);
+  margin: 0;
+  line-height: 1.1;
+  text-shadow: 0 3px #31226b;
+}
+.sound-stage p {
+  font-size: clamp(14px, 2.35vmin, 21px);
+  margin: .22em 0 0;
+  color: #e4e3ff;
+}
+.sound-done {
+  gap: .3em;
+  font-weight: 700;
+  font-size: clamp(17px, 2.65vmin, 24px);
+  min-height: 44px;
+  padding: .43em .92em;
+  background: linear-gradient(#b9ffe5, #4de9c0 55%, #27c8a2);
+  color: #0a3c47;
+  border: 2px solid #bcffef;
+  border-radius: 99px;
+  box-shadow: 0 4px #0e796c, 0 7px #110e39, inset 0 2px #ecfffa;
+}
+.sound-cards { display: flex; justify-content: center; gap: clamp(8px, 1.5vw, 18px); }
+.sound-card {
+  --light: #64dfff;
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  grid-template-rows: auto 1fr;
+  padding: clamp(8px, 2.2vmin, 24px) 4px 10px;
+  border-radius: var(--radius-m);
+  border: 2px solid color-mix(in srgb, var(--light) 50%, #302867);
+  background: radial-gradient(ellipse at 50% 44%, color-mix(in srgb, var(--light) 56%, #171138), transparent 65%),
+    linear-gradient(#282457, #181435 85%);
+  box-shadow: 0 5px #0d0b31, inset 0 2px #ffffff20;
+}
+.sound-card:nth-child(2) { --light: #ff93ca; }
+.sound-card:nth-child(3) { --light: #61f4b9; }
+.sound-card:nth-child(4) { --light: #ffbb52; }
+.sound-card:nth-child(5) { --light: #c39eff; }
+.sound-portrait {
+  position: relative;
+  width: 100%;
+  height: clamp(80px, min(16vw, 31dvh), 185px);
+  display: flex;
+  justify-content: center;
+}
+.sound-portrait::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 84%;
+  height: 14%;
+  border-radius: 50%;
+  background: linear-gradient(#101032, #51437e);
+  border: 2px solid var(--light);
+  box-shadow: 0 0 12px var(--light), 0 4px #07052c;
+}
+.sound-portrait .monster-svg { position: relative; height: 98%; width: 92%; }
+.sound-name {
+  align-self: center;
+  line-height: 1.04;
+  font-weight: 600;
+  font-size: clamp(14px, 2vw, 22px);
+  padding: .72em 0 .18em;
+  text-wrap: balance;
+}
+.sound-mark {
+  position: absolute;
+  right: 5%;
+  top: 5%;
+  display: grid;
+  place-items: center;
+  font-size: clamp(14px, 1.9vw, 21px);
+  width: 1.65em;
+  height: 1.65em;
+  color: var(--light);
+  border-radius: 50%;
+  background: #151133db;
+}
+.sound-card[aria-pressed='true'] {
+  border-color: #fff9b9;
+  box-shadow: 0 0 0 2px #ffce3d, 0 6px #8c461c, 0 0 24px #ffbf4147, inset 0 0 17px #ffce3d50;
+}
+.sound-card[aria-pressed='true'] .sound-mark { color: #40233d; background: #ffe066; border: 2px solid #fff6ab; }
+.sound-card[data-singing='true'] .portrait-idle { opacity: 0; }
+.sound-card[data-singing='true'] .portrait-sing { opacity: 1; }
+.sound-card:active, .sound-done:active { translate: 0 3px; }
+.app[data-motion='full'] .sound-card[data-singing='true'] .monster-svg { animation: sound-hop 160ms ease-out 3; }
+@keyframes sound-hop { 50% { translate: 0 -5%; } }
+@media (hover: hover) {
+  :is(.sound-done, .sound-card, .patch-open):hover { filter: brightness(1.17); }
+}
+@media (orientation: portrait) and (max-width: 670px) {
+  .sound-stage header { margin-bottom: 17px; }
+  .sound-done { padding-inline: .66em; }
+  .sound-cards { flex-wrap: wrap; gap: 12px; }
+  .sound-card { flex: 0 0 calc(50% - 6px); padding: 7px 4px; }
+  .sound-portrait { height: clamp(62px, 16dvh, 154px); }
+  .sound-name { font-size: clamp(14px, 4.1vw, 19px); }
+  .sound-mark { font-size: 16px; }
+}
+@media (max-height: 559px), (max-width: 340px) {
+  .sound-card { padding-bottom: 6px; }
+  .sound-name { font-size: 13px; }
+  .sound-stage h2 { font-size: 21px; }
+  .sound-done { padding-inline: .55em; }
+}
+@media (orientation: portrait) and (max-height: 490px) {
+  .sound-portrait { height: 12dvh; }
+}

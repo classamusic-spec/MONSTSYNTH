@@ -48,7 +48,7 @@ const patterns: Record<MonsterKind, Pattern> = {
     shade: 'ff7600',
     iris: 'ffad27',
     gloss: 0.58,
-    eye: [0.19, 0.058, 0.5, 0.162],
+    eye: [0.19, 0.058, 0.5, 0.176],
     smile: [-0.142, 0.178, 0.141, 0.099],
     blush: [0.351, -0.142],
     body: [0.635, 0.635, 0.515, -0.038, 1, 0],
@@ -58,7 +58,7 @@ const patterns: Record<MonsterKind, Pattern> = {
     shade: '853ccf',
     iris: 'b866ec',
     gloss: 0.065,
-    eye: [0.194, -0.009, 0.534, 0.144],
+    eye: [0.186, 0.014, 0.534, 0.169],
     smile: [-0.153, 0.147, 0.102, 0.089],
     blush: [0.337, -0.153],
     body: [0.625, 0.547, 0.54, -0.034, 0.89, 0],
@@ -68,7 +68,7 @@ const patterns: Record<MonsterKind, Pattern> = {
     shade: 'c30668',
     iris: 'fc58a9',
     gloss: 0.34,
-    eye: [0.215, -0.015, 0.51, 0.176],
+    eye: [0.204, -0.005, 0.51, 0.188],
     smile: [-0.218, 0.203, 0.164, 0.153],
     blush: [0.403, -0.206],
     body: [0.612, 0.631, 0.532, -0.149, 0.915, 0.065],
@@ -77,7 +77,39 @@ const patterns: Record<MonsterKind, Pattern> = {
 
 const curved = (v: number, power: number) => Math.sign(v) * Math.pow(Math.abs(v), power);
 
+// Blend the cloud banks into one continuous surface. March rays inwards
+// from an enclosing sphere once at construction, never during animations.
+const billows = [
+  [0.345, 0.245, 0.081, 0.286],
+  [0.583, 0.066, 0.065, 0.275],
+  [0.681, -0.211, 0.075, 0.244],
+  [0.394, -0.388, 0.102, 0.266],
+  [0.089, -0.433, 0.002, 0.224],
+];
+
+function cloud() {
+  const softness = 0.068;
+  return sphere(84, 48, (p) => {
+    let r = 1.07;
+    for (let i = 0; i < 14; i++) {
+      const x = Math.abs(p.x * r);
+      const y = p.y * r;
+      const z = p.z * r;
+      let d = Math.sqrt(x * x * 1.191 + (y + 0.034) ** 2 + z * z) - 0.539;
+      for (const [cx, cy, cz, radius] of billows) {
+        const next = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) - radius;
+        const blend = Math.max(softness - Math.abs(d - next), 0);
+        d = Math.min(next, d) - (blend * blend) / (4 * softness);
+      }
+      r -= d;
+      if (Math.abs(d) < 0.00017) break;
+    }
+    p.multiplyScalar(r);
+  });
+}
+
 function torso(kind: MonsterKind, pattern: Pattern) {
+  if (kind === 'puff') return cloud();
   const [width, height, depth, centre, power, taper] = pattern.body;
   const star = kind === 'spark';
   // Only the lobed skirt and the nine rays need additional longitude slices.
@@ -109,7 +141,7 @@ function torso(kind: MonsterKind, pattern: Pattern) {
 
 /**
  * The caller owns this rig and its GPU resources. Meshes within a single rig
- * share three materials and the two eyes share geometry. Different monster
+ * share the studio lights and the two eyes share geometry. Different monster
  * instances can be retired independently. Joint updates never rebuild meshes.
  */
 export function sculpt(kind: MonsterKind, accessory: Accessory = 'none') {
@@ -139,6 +171,8 @@ export function sculpt(kind: MonsterKind, accessory: Accessory = 'none') {
     root,
     coat,
     material: studio.trim,
+    wrist: studio.wrist,
+    palms: studio.palms,
     d,
     extras,
     accessory,

@@ -38,7 +38,7 @@ export function BubbleLayer() {
   return (
     <div className="bubble-layer" aria-live="polite">
       {msg && (
-        <div className="bubble" key={msg.id}>
+        <div className="bubble" key={msg.id} data-icon={msg.icon}>
           {msg.monster && (
             <span className="bubble-face">
               <MonsterArt kind={msg.monster} />
