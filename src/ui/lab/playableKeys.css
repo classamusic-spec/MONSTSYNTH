@@ -1,5 +1,14 @@
 /* The keys and drum pads share a moulded cap with a beveled skirt.
    Only the cap moves. The surface still owns the full touch area. */
+/* Keep the moving key, its embossed symbol and the beat lift on separate
+   layers. Snap the shadow at contact so a note never repaints the whole
+   keyboard for the duration of its return spring. */
+.app:not([data-motion='reduce']) .lab .keys,
+.app:not([data-motion='reduce']) .lab .keys .key,
+.app:not([data-motion='reduce']) .lab .keys .glyph {
+  will-change: transform;
+}
+
 .lab .keys .key {
   --key-travel: 7px;
   --key-shade: color-mix(in srgb, var(--k) 58%, #210536);
@@ -16,7 +25,7 @@
     0 var(--key-travel) var(--key-shade),
     0 calc(var(--key-travel) + 3px) #070623,
     0 7px 8px #05042180;
-  transition: transform 170ms cubic-bezier(.24, 1.65, .45, 1), box-shadow 120ms ease-out;
+  transition: transform 170ms cubic-bezier(.24, 1.65, .45, 1);
 }
 
 .lab .keys .key::before {
@@ -112,7 +121,7 @@
     0 var(--key-travel) var(--key-shade),
     0 calc(var(--key-travel) + 3px) #080824,
     0 0 14px color-mix(in srgb, var(--k) 85%, transparent);
-  transition: transform 42ms ease-out, box-shadow 42ms ease-out;
+  transition: transform 42ms ease-out;
 }
 .lab .keys .key:is([data-down='true'], [data-keyboard='true'], [data-glow='true']) .key-lamp {
   background: white;
