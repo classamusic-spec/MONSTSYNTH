@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef } from 'react';
 import { getState } from '../../store/store';
 import { onFrame, onNote } from '../../studio/visualBus';
+import { lightweightGraphics } from '../hooks/graphics';
 import { useReducedMotion } from '../hooks/useCaps';
 import type { locations } from './World';
 
@@ -19,6 +20,11 @@ const palette = {
   canyon: ['#ff8ec2', '#ffda67', '#cb91ff'],
 };
 const tau = Math.PI * 2;
+// Keep music-reactive lights on older tablets, with fewer overlapping
+// gradients and a smaller backing store even on a Retina display.
+const budget = lightweightGraphics
+  ? { width: 640, height: 480, bands: 12, curtains: 1, sparks: 8, particles: 3, interval: 47 }
+  : { width: 1320, height: 880, bands: 20, curtains: 3, sparks: 24, particles: 5, interval: 31 };
 type Flare = { x: number; y: number; born: number; colour: string; power: number; length: number; wave: boolean };
 
 // A single bounded light layer behind the performers. Its input is the same
@@ -34,7 +40,7 @@ export const Resonance = memo(function Resonance({ world }: { world: Place }) {
     const app = layer.closest<HTMLElement>('.app')!;
     const hues = palette[world];
     const sparks: Flare[] = [];
-    const bands = new Float32Array(20);
+    const bands = new Float32Array(budget.bands);
     const visitors = [...app.querySelectorAll<HTMLElement>('.flutter, .shoal, .comet, .fireflies i')];
     let width = 0,
       height = 0,
@@ -57,7 +63,7 @@ export const Resonance = memo(function Resonance({ world }: { world: Place }) {
       width = r.width;
       height = r.height;
       size = Math.min(width, height);
-      const scale = Math.min(devicePixelRatio, 1.5, 1320 / Math.max(1, width), 880 / Math.max(1, height));
+      const scale = Math.min(devicePixelRatio, 1.5, budget.width / Math.max(1, width), budget.height / Math.max(1, height));
       layer.width = Math.round(width * scale);
       layer.height = Math.round(height * scale);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -67,7 +73,7 @@ export const Resonance = memo(function Resonance({ world }: { world: Place }) {
     function draw(now: number) {
       raf = 0;
       if (now < stopAt) raf = requestAnimationFrame(draw);
-      if (now - last < 31 && raf) return;
+      if (now - last < budget.interval && raf) return;
       const dt = Math.min(120, now - last);
       last = now;
       ctx!.clearRect(0, 0, width, height);
@@ -96,7 +102,7 @@ export const Resonance = memo(function Resonance({ world }: { world: Place }) {
         );
       };
       if (world !== 'canyon') {
-        for (let j = 0; j < 3; j++) {
+        for (let j = 0; j < budget.curtains; j++) {
           const reef = world === 'reef';
           const base = height * (reef ? 0.02 + 0.056 * j : 0.05 * j);
           g.beginPath();
@@ -123,7 +129,7 @@ export const Resonance = memo(function Resonance({ world }: { world: Place }) {
       }
       for (let i = 0; i < bands.length; i++) {
         const x = (width * i) / (bands.length - 1),
-          w = width / 22;
+          w = width / (bands.length + 2);
         const energy = bands[i];
         const rise = Math.min(0.91, 0.22 + 0.11 * Math.sin(i * 1.76 + t * 0.5) + energy * 0.39 + 0.24 * bass + 0.14 * level);
         const y = horizon - rise * height;
@@ -184,7 +190,7 @@ export const Resonance = memo(function Resonance({ world }: { world: Place }) {
         g.ellipse(x, y, r, s.wave ? r * 0.27 : r, 0, 0, tau);
         g.stroke();
         if (s.wave) continue;
-        for (let k = 0; k < 5; k++) {
+        for (let k = 0; k < budget.particles; k++) {
           const a = k * 2.4 + s.x * 4;
           const u = x + Math.cos(a) * r * 0.72,
             v = y + Math.sin(a) * r * 0.6 - f * size * 0.16;
@@ -223,7 +229,7 @@ export const Resonance = memo(function Resonance({ world }: { world: Place }) {
       if (!raf) raf = requestAnimationFrame(draw);
     }
     function flare(s: Flare) {
-      if (sparks.length >= 24) sparks.shift();
+      if (sparks.length >= budget.sparks) sparks.shift();
       sparks.push(s);
       start(s.born);
     }
@@ -291,6 +297,7 @@ export const Resonance = memo(function Resonance({ world }: { world: Place }) {
       const now = performance.now();
       if (e.type === 'pointermove' && (!e.buttons || now - lastTouch < 55)) return;
       const r = layer.getBoundingClientRect();
+      if (!r.width || !r.height) return;
       const x = (e.clientX - r.left) / r.width,
         y = (e.clientY - r.top) / r.height;
       if (e.type === 'pointermove' && lastPoint && Math.hypot((lastPoint.x - x) * width, (lastPoint.y - y) * height) < 12)

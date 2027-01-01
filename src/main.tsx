@@ -21,14 +21,18 @@ import './styles/world.css';
 import './styles/instrument.css';
 import './styles/phone.css';
 import './styles/habitats.css';
+import { installTabletLayout } from './ui/tabletLayout';
 import { App } from './ui/App';
+import './styles/tablet.css';
 import { flushSave } from './store/persistence';
 import * as actions from './store/actions';
 import { getState, setState } from './store/store';
 import { studio } from './studio/studio';
 import * as bus from './studio/visualBus';
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!;
+installTabletLayout(root);
+createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>,

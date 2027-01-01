@@ -1,3 +1,5 @@
+import { monsterDistance } from '../hooks/graphics';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Little scenes for changes, so a child SEES what a tap changed.
 //   costume poof → a puff of coloured smoke and a squash-hop; the new hat drops a
@@ -103,8 +105,8 @@ export function costumePoof(root: HTMLElement, oldHat: Element | null, look: Sce
       p,
       [
         { transform: 'translate(0, 0) scale(.3)', opacity: 0 },
-        { transform: `translate(${(dx * 0.45).toFixed(1)}cqmin, ${(dy * 0.45).toFixed(1)}cqmin) scale(${s.toFixed(2)})`, opacity: 0.95, offset: 0.3 },
-        { transform: `translate(${dx.toFixed(1)}cqmin, ${(dy - 6).toFixed(1)}cqmin) scale(${(s * 1.25).toFixed(2)})`, opacity: 0 },
+        { transform: `translate(${monsterDistance(dx * 0.45)}, ${monsterDistance(dy * 0.45)}) scale(${s.toFixed(2)})`, opacity: 0.95, offset: 0.3 },
+        { transform: `translate(${monsterDistance(dx)}, ${monsterDistance(dy - 6)}) scale(${(s * 1.25).toFixed(2)})`, opacity: 0 },
       ],
       { duration: 480, delay: i * 18, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards', id: 'poof-smoke' },
     );

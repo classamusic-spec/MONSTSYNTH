@@ -78,6 +78,7 @@ npx vite --port 5173 &              # dev server (the extended checks import mod
 node scripts/e2e.mjs                # touch→sound, record, layer, play, undo, autosave
 node scripts/e2e-more.mjs           # Blocks, Paint, Add Monster, Mimic (fake mic), grown-up gate, WAV export
 node scripts/e2e-learn.mjs          # song lessons: listen, play back, stars, band, keep as a song
+node scripts/e2e-audio-resume.mjs  # touch unlock, backgrounding, interrupted recordings. WEBKIT=1 for WebKit
 node scripts/e2e-edge.mjs           # review regressions: no recorded feedback sounds, focus loss, rest time, shared recordings
 node scripts/e2e-beat.mjs           # beat accuracy: drum snap, flam guard, click, grid-locked rolls
 node scripts/e2e-steps.mjs          # Beat Hop: stones on the beat, catch-up, no double hits, swipes and wand as one undo, sticky rows, tap slop, tidy, folded rows, sizes, axe
@@ -94,6 +95,7 @@ node scripts/e2e-sounds.mjs         # the 37 presets, sample safety, keyboard an
 node scripts/e2e-storage.mjs        # quota failures, atomic deletion and cancelled sharing
 node scripts/e2e-backup.mjs         # file download, second profile, retry and restore after reload
 node scripts/e2e-piano.mjs          # chromatic keys, chord persistence, playback and drums
+node scripts/e2e-mini.mjs           # production preview on 4173, missing CSS features and tablet rotation
 node scripts/e2e-release.mjs        # production preview on 4173, 13 rows, lessons and offline reload
 node scripts/e2e-world.mjs          # live WebGL and baked poses, worlds and key expression
 WEBKIT=1 node scripts/e2e-world.mjs # native WebKit with WebGL 2
@@ -102,6 +104,12 @@ node scripts/tour.mjs               # screenshots of every screen at phone / tab
 ```
 
 On iPad or Android: open the dev or preview URL in Safari/Chrome, then *Add to Home Screen* to run it full-screen and offline. The first tap wakes the monsters, and that tap is also what browsers require before sound can play.
+
+### iPad mini 4
+
+Use Safari with the latest iPadOS 15 update available for the device. The production and standalone builds target Safari 15.4 or newer. On browsers without container queries, animated character poses replace live 3D models. Paint and stage lighting use smaller canvases. The keys, songs and editor use the same data as on newer devices. If Safari interrupts playback, tap to wake the band again.
+
+Run `node scripts/e2e-mini.mjs` and `CHROMIUM=1 node scripts/e2e-mini.mjs` against a production preview. These runs simulate the missing CSS features at tablet sizes. For a hardware check, try each orientation, play a chord, return from the Home Screen during recording, then reopen the song and play it back.
 
 ## Character art and distribution
 

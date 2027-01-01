@@ -281,6 +281,7 @@ function trackSignature(t: Track): string {
 
 class Studio {
   private ctx: AudioContext | null = null;
+  private wakeAttempt = 0;
   private engine: AudioEngine | null = null;
   private transport: Transport<Scheduled> | null = null;
   private lessonTransport: Transport<LessonEvent> | null = null;
@@ -352,15 +353,18 @@ class Studio {
       setState({ awake: true });
       return false;
     }
+    const attempt = ++this.wakeAttempt;
     const unlocking = unlockAudio();
     if (!this.engine) this.build();
-    const ok = await unlocking;
+    // Safari can reject resume() or settle a previous tap after a trip to
+    // the Home Screen. Keep the play button until the current tap succeeds.
+    if (!(await unlocking) || attempt !== this.wakeAttempt || document.hidden || this.ctx?.state !== 'running') return false;
     this.syncProject(getState().project, true);
     this.syncSettings(getState().settings);
     setState({ awake: true });
     emitStudioEvent({ type: 'wake' });
-    if (ok) this.hello();
-    return ok;
+    this.hello();
+    return true;
   }
 
   private build() {
@@ -385,25 +389,28 @@ class Studio {
       if (grid !== gridShown(prev)) this.gridFaceChanged(grid);
     });
     this.gridAutoStart = gridShown(getState());
-    ctx.onstatechange = () => {
+    // iPadOS can interrupt the audio session without hiding Safari. End the
+    // take and release held notes before asking for another tap to play.
+    const pause = () => {
+      this.wakeAttempt++;
+      this.releaseMic();
+      this.lessonStop();
+      this.stop();
+      this.releaseAll();
+      void flushSave();
+    };
+    const checkAudio = () => {
       if (ctx.state !== 'running' && getState().awake && !document.hidden) {
-        this.stop();
+        pause();
         setState({ awake: false });
       }
     };
+    ctx.onstatechange = checkAudio;
     // Losing focus (Alt/Cmd-Tab, a system dialog) must never leave a note stuck on.
     window.addEventListener('blur', () => this.releaseAll());
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        this.releaseMic();
-        this.lessonStop();
-        this.stop();
-        this.releaseAll();
-        void flushSave();
-      } else if (ctx.state !== 'running') {
-        setState({ awake: false });
-      }
-    });
+    document.addEventListener('visibilitychange', () => document.hidden ? pause() : checkAudio());
+    window.addEventListener('pagehide', pause);
+    window.addEventListener('pageshow', checkAudio);
     const loop = () => {
       requestAnimationFrame(loop);
       this.frame();

@@ -52,7 +52,7 @@ export function SongsScreen() {
 
   const jump = (group: HTMLDivElement | null) => {
     group?.querySelector('button')?.focus({ preventScroll: true });
-    group?.scrollIntoView({ block: 'start', behavior: isReducedMotion() ? 'instant' : 'smooth' });
+    group?.scrollIntoView({ block: 'start', behavior: isReducedMotion() ? 'auto' : 'smooth' });
   };
 
   return (

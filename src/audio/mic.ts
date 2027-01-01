@@ -61,11 +61,13 @@ export class MicCapture {
 
   async stop(): Promise<AudioBuffer | null> {
     const rec = this.recorder;
-    if (!rec) return null;
+    // An interrupted capture may have fired its stop event before the
+    // finger lifts. Waiting for another one would leave Mimic busy forever.
+    if (!rec || rec.state === 'inactive') return null;
     const done = new Promise<void>((resolve) => {
       rec.onstop = () => resolve();
     });
-    if (rec.state !== 'inactive') rec.stop();
+    rec.stop();
     await done;
     this.recorder = null;
     const blob = new Blob(this.chunks, { type: rec.mimeType || 'audio/webm' });

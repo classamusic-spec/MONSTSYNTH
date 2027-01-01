@@ -1,0 +1,35 @@
+/* Safari 15. Container measurements come from tabletLayout.ts.
+   Leave the stage animated, but spare older GPUs full-screen blur layers. */
+@supports not (container-type: inline-size) {
+  .stage .pod-hit, .pod .monster-wrap, .lab .key, .song-new-art, .portrait,
+  .album-stage, .stone, .bead-spot, .row-key, .row-head, .block,
+  .blocks-empty, .paint-canvas, .ear-staff { contain: size; }
+
+  .lesson-done { backdrop-filter: none; background: #0b0d30dc; }
+  .sound-picker::backdrop { backdrop-filter: none; background: #060626e0; }
+
+  .lab .keys[data-layout='piano'] .key[data-short] .key-eyes { display: none; }
+  .lab .keys[data-names='true'] .key[data-short] .glyph-stair {
+    top: calc(46% - var(--stair, .5) * 20%);
+    width: min(calc(65 * var(--ms-cqw)), calc(25 * var(--ms-cqh)));
+  }
+  .row-head[data-short] .row-label { display: none; }
+  .row-head[data-short] .row-avatar .monster-svg { height: 100%; bottom: 0; }
+  .row-head[data-short] .row-solo { width: 23px; height: 23px; right: 1px; top: 1px; }
+  .stone[data-short] .stone-lit > .glyph { translate: 0 -11%; }
+  .lesson-card-foot .lesson-start { display: none; }
+  .portrait-monster[data-awake='false']::after { font-size: 12px; }
+
+  @media (max-width: 850px) {
+    .paint-brush-name { display: none; }
+    .paint-pot { width: 97%; }
+    .paint-tool { gap: 0; }
+    .song-group { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .song-demo .album-caption { height: 59px; gap: .12em 4px; }
+    .song-demo .song-name { font-size: 15px; }
+  }
+  @media (max-width: 560px) {
+    .song-group, .song-group.song-demos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .song-demos .song-demo { height: clamp(154px, 48vw, 236px); }
+  }
+}

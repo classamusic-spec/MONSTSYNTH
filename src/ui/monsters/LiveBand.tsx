@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useApp } from '../../store/store';
+import { lightweightGraphics } from '../hooks/graphics';
 
 // The SVG instruments own all hit targets and still play if WebGL is
 // unavailable, loading or lost. Only the visible band gets a render loop.
@@ -25,5 +26,5 @@ export function LiveBand({ title = false }: { title?: boolean }) {
       release?.();
     };
   }, [awake, title]);
-  return <canvas ref={canvas} aria-hidden className="live-band" />;
+  return lightweightGraphics ? null : <canvas ref={canvas} aria-hidden className="live-band" />;
 }

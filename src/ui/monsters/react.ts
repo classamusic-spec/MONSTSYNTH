@@ -1,5 +1,6 @@
 import type { MonsterKind } from '../../model/types';
 import type { NoteVisual } from '../../studio/visualBus';
+import { lightweightGraphics, monsterDistance } from '../hooks/graphics';
 // The drum pads' colours, so a drum's sprite matches the pad that played it.
 import { DRUM_COLORS } from '../lab/glyphs';
 
@@ -192,7 +193,7 @@ export function reactToNote(root: HTMLElement, v: NoteVisual, o: ReactOptions) {
 // ── Note sprites: little notes float up from the monster that is singing ─────
 
 /** At most this many sprites per monster: fast drum rolls stay light. */
-export const MAX_NOTE_SPRITES = 8;
+export const MAX_NOTE_SPRITES = lightweightGraphics ? 3 : 8;
 const SPRITE_MS = 850;
 /** Half a sprite (its size is clamp(20px, 5vmin, 30px) in lab.css). */
 const HALF_SPRITE = 'clamp(10px, 2.5vmin, 15px)';
@@ -224,7 +225,7 @@ function spriteNode(kind: keyof typeof SPRITE_SVG): HTMLElement {
  * entirely when motion is reduced.
  *
  * Distances are in the wrap's container units (1cqmin = 1% of the drawing's
- * size), so a note never has to measure the page.
+ * size) or fixed pixels on older tablets. No layout read is needed.
  */
 export function spawnNoteSprite(root: HTMLElement, v: NoteVisual, reduced: boolean) {
   if (reduced || liteVisuals()) return;
@@ -243,16 +244,16 @@ export function spawnNoteSprite(root: HTMLElement, v: NoteVisual, reduced: boole
   const short = window.innerHeight < 560;
   const clear = `calc(90cqmin + ${HALF_SPRITE})`;
   const rise = short ? `min(${clear}, calc(100cqh - 32cqmin - ${HALF_SPRITE}))` : clear;
-  const up = (k: number) => `calc(${rise} * ${-k})`;
+  const up = (k: number) => lightweightGraphics ? monsterDistance(-k * (short ? 58 : 112)) : `calc(${rise} * ${-k})`;
   const side = Math.random() < 0.5 ? -1 : 1;
   const dx = side * ((short ? 24 : 12) + Math.random() * 12); // cqmin: off the central eye (and the head, on phones)
   const tilt = side * (8 + Math.random() * 10);
   const a = sprite.animate(
     [
       { transform: 'translate(0, 0) scale(.4)', opacity: 0, easing: 'cubic-bezier(.22,1,.36,1)' },
-      { transform: `translate(${(dx * 0.4).toFixed(1)}cqmin, ${up(0.2)}) scale(1.1)`, opacity: 1, offset: 0.15, easing: 'ease-out' },
-      { transform: `translate(${dx.toFixed(1)}cqmin, ${up(0.8)}) scale(1) rotate(${tilt.toFixed(0)}deg)`, opacity: 1, offset: 0.7, easing: 'ease-in' },
-      { transform: `translate(${(dx * 1.2).toFixed(1)}cqmin, ${up(1)}) scale(.8) rotate(${(tilt * 1.5).toFixed(0)}deg)`, opacity: 0 },
+      { transform: `translate(${monsterDistance(dx * 0.4)}, ${up(0.2)}) scale(1.1)`, opacity: 1, offset: 0.15, easing: 'ease-out' },
+      { transform: `translate(${monsterDistance(dx)}, ${up(0.8)}) scale(1) rotate(${tilt.toFixed(0)}deg)`, opacity: 1, offset: 0.7, easing: 'ease-in' },
+      { transform: `translate(${monsterDistance(dx * 1.2)}, ${up(1)}) scale(.8) rotate(${(tilt * 1.5).toFixed(0)}deg)`, opacity: 0 },
     ],
     { duration: SPRITE_MS, easing: 'linear' },
   );

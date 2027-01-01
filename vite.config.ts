@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { tabletCss } from './scripts/tabletCss.ts';
 import { defineConfig } from 'vite';
 import pkg from './package.json' with { type: 'json' };
 import react from '@vitejs/plugin-react';
@@ -9,10 +10,14 @@ import { VitePWA } from 'vite-plugin-pwa';
 // (static hosting, a preview link, or an embedded demo).
 // `VITE_DEMO=1` builds the embeddable single-file demo: no service worker, every
 // asset inlined (see scripts/build-demo.mjs).
+// iPadOS 15 is the last branch for the iPad mini 4. Also lower the
+// renderer's static class blocks in the single-file build.
+const tabletTarget = { target: 'safari15.4', cssTarget: 'safari15.4' };
 const demo = process.env.VITE_DEMO === '1';
 
 export default defineConfig({
   base: './',
+  css: { postcss: { plugins: [tabletCss] } },
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   resolve: demo ? { alias: { 'virtual:pwa-register': '/src/pwa-stub.ts' } } : undefined,
   plugins: [
@@ -53,8 +58,8 @@ export default defineConfig({
     }),
   ],
   build: demo
-    ? { target: 'es2022', outDir: 'dist-demo', rolldownOptions: { output: { codeSplitting: false } }, assetsInlineLimit: 10_000_000, cssCodeSplit: false, chunkSizeWarningLimit: 2600 }
-    : { target: 'es2022', sourcemap: false, chunkSizeWarningLimit: 900 },
+    ? { ...tabletTarget, outDir: 'dist-demo', rolldownOptions: { output: { codeSplitting: false } }, assetsInlineLimit: 10_000_000, cssCodeSplit: false, chunkSizeWarningLimit: 2600 }
+    : { ...tabletTarget, sourcemap: false, chunkSizeWarningLimit: 900 },
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],

@@ -7,6 +7,7 @@ import { setPaintBrush, setPaintTool } from '../../store/actions';
 import { commit, getState, useApp, type PaintTool } from '../../store/store';
 import { studio } from '../../studio/studio';
 import { onFrame, onNote } from '../../studio/visualBus';
+import { lightweightGraphics } from '../hooks/graphics';
 import { isReducedMotion } from '../hooks/useCaps';
 import { useKeyNames } from '../hooks/useKeyNames';
 import { Icon, type IconName } from '../icons/Icon';
@@ -185,7 +186,9 @@ export function PaintScreen() {
     if (!wrap) return;
     const fit = () => {
       const r = { width: wrap.clientWidth, height: wrap.clientHeight };
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      // Paint uses three full-size surfaces. Limit their backing stores on
+      // older Retina iPads while keeping strokes in the original coordinates.
+      const dpr = Math.min(lightweightGraphics ? 1.25 : 2, window.devicePixelRatio || 1);
       size.current = { w: r.width, h: r.height };
       for (const c of [canvasRef.current, draftRef.current, fxRef.current]) {
         if (!c) continue;

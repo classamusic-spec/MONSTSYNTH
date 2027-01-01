@@ -1,4 +1,5 @@
 import type { StudioEvent } from '../../studio/visualBus';
+import { monsterDistance } from '../hooks/graphics';
 import { clearPose, MAX_NOTE_SPRITES, showPose } from './react';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -106,9 +107,9 @@ function bubble(root: HTMLElement) {
   const a = b.animate(
     [
       { transform: 'translate(0, 0) scale(.3)', opacity: 0 },
-      { transform: `translate(${(dx * 0.4).toFixed(1)}cqmin, -${(rise * 0.3).toFixed(0)}cqmin) scale(.9)`, opacity: 1, offset: 0.25 },
-      { transform: `translate(${dx.toFixed(1)}cqmin, -${(rise * 0.85).toFixed(0)}cqmin) scale(1)`, opacity: 1, offset: 0.8 },
-      { transform: `translate(${(dx * 1.1).toFixed(1)}cqmin, -${rise}cqmin) scale(1.5)`, opacity: 0 },
+      { transform: `translate(${monsterDistance(dx * 0.4)}, -${monsterDistance(rise * 0.3)}) scale(.9)`, opacity: 1, offset: 0.25 },
+      { transform: `translate(${monsterDistance(dx)}, -${monsterDistance(rise * 0.85)}) scale(1)`, opacity: 1, offset: 0.8 },
+      { transform: `translate(${monsterDistance(dx * 1.1)}, -${monsterDistance(rise)}) scale(1.5)`, opacity: 0 },
     ],
     { duration: 720, easing: 'ease-out', id: 'tickle-bubble' },
   );
